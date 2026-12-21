@@ -81,7 +81,7 @@ for (const [t, c] of Object.entries(PAGES)) {
     assert.deepEqual([p.copied, p.blobs, p.used(), p.store], [[], [], 0, {}]);
     // 形を選ぶと、保存に入るのは設定だけ
     if (t === 'csv') { p.change({ name: 'c-mode', value: 'json' }); assert.match(p.$('c-out').placeholder, /"品名": "りんご"/); assert.equal(p.$('c-out').value, ''); }
-    if (t === 'zenkaku') p.change({ id: 'k-preset', value: 'allHalf' });
+    if (t === 'zenkaku') { p.change({ id: 'k-preset', value: 'allHalf' }); assert.equal(p.$('k-out').placeholder, 'ABC123 ｶﾀｶﾅ'); }
     if (t === 'json') p.change({ name: 'j-mode', value: 'min' });
     if (t === 'diff') p.change({ name: 'd-unit', value: 'char' });
     assert.ok(p.store.henkan_settings);
@@ -121,6 +121,15 @@ for (const [t, c] of Object.entries(PAGES)) {
     assert.equal(q.big(), c.ownBig);
   });
 }
+
+test('zenkaku: 「変換のしかた」を選ぶと、その選び方の結果がすぐ出る', async () => {
+  const p = open('zenkaku');
+  p.type(['ＡＢＣ　カナ']); await p.settle();
+  for (const [v, out] of [['allHalf', 'ABC ｶﾅ'], ['toHira', 'ＡＢＣ　かな'], ['std', 'ABC　カナ']]) {
+    p.change({ id: 'k-preset', value: v }); await p.settle();
+    assert.equal(p.$('k-out').value, out, v);
+  }
+});
 
 test('例の中身: 違いの色・誤りの場所・表・変換した字', () => {
   const d = open('diff').$('d-out').innerHTML;

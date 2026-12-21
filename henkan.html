@@ -3343,6 +3343,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   // 例を出している間に本人の字が入ったら、例をすぐ消す
   function leave() { if (last && last.example && !ex.view().example) { last = null; render(); } }
   function update() {
+    applySettings();   // 「変換のしかた」の中身（PRESETS）を入れてから計算する
     var v = ex.view(), text = v.texts[0];
     leave();
     if (v.example) { last = ex.run('kana', [text, opts()]); render(); return; }
