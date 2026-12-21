@@ -22,8 +22,9 @@
   var S = H.settings('kana', { preset: 'std', alnum: 'half', symbol: 'none', space: 'none', kana: 'full', hira: 'none',
     trimEnd: false, collapse: false, edges: false, blank: 'keep', eol: 'keep', nfkc: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
   var run = H.runner(), last = null;
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.zenkaku], card: $('k-result'), buttons: [$('k-copy'), $('k-save')], update: update });
   var NAME = { half: '半角', full: '全角', none: '', kata: 'カタカナに', hira: 'ひらがなに' };
 
   function applySettings() {
@@ -55,38 +56,44 @@
     return o;
   }
 
+  // 例を出している間に本人の字が入ったら、例をすぐ消す
+  function leave() { if (last && last.example && !ex.view().example) { last = null; render(); } }
   function update() {
-    var text = H.val(el.input);
-    if (text === '') { last = null; render(); return; }
-    run.run('kana', [text, opts()]).then(function (r) { last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { fail: String(e && e.message || e) }; render(); });
+    applySettings();   // 「変換のしかた」の中身（PRESETS）を入れてから計算する
+    var v = ex.view(), text = v.texts[0];
+    leave();
+    if (v.example) { last = ex.run('kana', [text, opts()]); render(); return; }
+    run.run('kana', [text, opts()]).then(function (r) { if (ex.view().example) return; last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { fail: String(e && e.message || e) }; render(); });
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.input).length); });
 
   function render() {
     applySettings();
+    ex.mark(!!(last && last.example));
     el.msg.textContent = ''; el.pairs.innerHTML = ''; el.pairsBox.hidden = true;
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '変換できませんでした（' + last.fail + '）。'; return; }
-    var same = last.text === H.val(el.input);
+    var input = ex.view().texts[0], same = last.text === input;
     el.big.textContent = last.changed ? H.num(last.changed) + ' か所を変換' : same ? '変える字はありませんでした' : '空白・改行を整理しました';
     var sub = [];
     var keys = Object.keys(last.pairs);
     if (keys.indexOf('NFKC 正規化') >= 0) sub.push('NFKC で変わった字があります');
     var kept = Object.keys(last.kept);
     if (kept.length) sub.push('半角の字が無いため残した字: ' + kept.map(function (k) { return k + '（' + last.kept[k] + '）'; }).join('・'));
-    var linesIn = H.val(el.input).split(/\r\n|\n|\r/).length, linesOut = last.text.split(/\r\n|\n|\r/).length;
+    var linesIn = input.split(/\r\n|\n|\r/).length, linesOut = last.text.split(/\r\n|\n|\r/).length;
     if (linesIn !== linesOut) sub.push('行の数 ' + H.num(linesIn) + ' → ' + H.num(linesOut));
-    el.sub.textContent = sub.join('。') || (last.changed ? '結果を下の欄からコピーできます。' : '');
-    H.showOut(el.out, last.text);
+    el.sub.textContent = sub.join('。') || (last.changed && !last.example ? '結果を下の欄からコピーできます。' : '');
+    H.showOut(el.out, last.text, last.example);
     var list = keys.filter(function (k) { return k !== 'NFKC 正規化'; }).sort(function (a, b) { return last.pairs[b] - last.pairs[a]; });
     if (list.length) {
       el.pairsBox.hidden = false;
       el.pairs.innerHTML = list.slice(0, 60).map(function (k) { return '<li>' + H.esc(k) + ' ×' + H.num(last.pairs[k]) + '</li>'; }).join('') + (list.length > 60 ? '<li>ほか ' + (list.length - 60) + ' 種類</li>' : '');
     }
-    window.yzUsed?.();
+    if (!last.example) window.yzUsed?.();
   }
 
   H.attachFile(el.input, $('k-file'), function (name, enc) { update(); el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; });
+  el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('k-sample'), [el.input], [window.Constants.SAMPLES.zenkaku]);
   form.addEventListener('change', function (e) {
@@ -105,6 +112,5 @@
   });
   $('k-copy').addEventListener('click', function () { if (rawOut()) H.copy(rawOut(), el.msg); });
   $('k-save').addEventListener('click', function () { if (rawOut()) { H.download(rawOut(), 'henkan.txt', 'text/plain'); el.msg.textContent = 'UTF-8 で保存しました。'; } });
-  applySettings();
-  if (H.val(el.input)) update();
+  update();   // 欄が空なら例
 })();

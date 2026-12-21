@@ -9,9 +9,10 @@
   var el = { input: $('c-in'), out: $('c-out'), big: $('c-big'), sub: $('c-sub'), notes: $('c-notes'), msg: $('c-msg'), preview: $('c-preview') };
   var S = H.settings('csv', { mode: 'csv', delim: 'auto', outDelim: ',', quote: 'auto', eol: 'crlf', bom: true, header: true, numbers: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
   var run = H.runner(), last = null, encoding = '';
   var TAB = function (v) { return v === 'tab' ? '\t' : v; };
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.csv], card: $('c-result'), buttons: [$('c-copy'), $('c-save')], update: update });
 
   function applySettings() {
     var s = S.get();
@@ -22,17 +23,22 @@
     $('c-opt').querySelector('.opt-state').textContent = name + (s.bom ? '・BOM 付きで保存' : '');
   }
 
+  // 例を出している間に本人の字が入ったら、例をすぐ消す
+  function leave() { if (last && last.example && !ex.view().example) { last = null; render(); } }
   function update() {
-    var text = H.val(el.input), s = S.get();
-    if (text === '') { last = null; render(); return; }
+    var v = ex.view(), text = v.texts[0], s = S.get();
+    var args = [text, { delimiter: TAB(s.delim), mode: s.mode, header: s.header, numbers: s.numbers, outDelimiter: TAB(s.outDelim), quote: s.quote, eol: s.eol === 'lf' ? '\n' : '\r\n' }];
+    leave();
+    if (v.example) { last = ex.run('csv', args); render(); return; }
     el.sub.textContent = '読んでいます…（' + H.size(text.length) + '）';
-    run.run('csv', [text, { delimiter: TAB(s.delim), mode: s.mode, header: s.header, numbers: s.numbers, outDelimiter: TAB(s.outDelim), quote: s.quote, eol: s.eol === 'lf' ? '\n' : '\r\n' }])
-      .then(function (r) { last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { fail: String(e && e.message || e) }; render(); });
+    run.run('csv', args)
+      .then(function (r) { if (ex.view().example) return; last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { fail: String(e && e.message || e) }; render(); });
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.input).length); });
 
   function render() {
     applySettings();
+    ex.mark(!!(last && last.example));
     el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '読めませんでした（' + last.fail + '）。'; return; }
@@ -51,8 +57,8 @@
     if (r.warnings.length > 5) notes.push('ほかにも注意が ' + (r.warnings.length - 5) + ' 件あります。');
     el.notes.innerHTML = notes.map(function (n) { return '<li>' + H.esc(n) + '</li>'; }).join('');
     el.preview.innerHTML = previewTable(r.preview, maxCols);
-    H.showOut(el.out, r.text);
-    window.yzUsed?.();
+    H.showOut(el.out, r.text, r.example);
+    if (!r.example) window.yzUsed?.();
   }
 
   function previewTable(rows, width) {
@@ -68,7 +74,7 @@
   }
 
   H.attachFile(el.input, $('c-file'), function (name, enc) { encoding = enc || ''; update(); });
-  el.input.addEventListener('input', function () { encoding = ''; later(); });
+  el.input.addEventListener('input', function () { encoding = ''; leave(); later(); });
   form.addEventListener('change', function (e) {
     var t = e.target, map = { 'c-delim': 'delim', 'c-outdelim': 'outDelim', 'c-quote': 'quote', 'c-eol': 'eol' };
     if (t.name === 'c-mode') S.set({ mode: t.value });
@@ -87,6 +93,5 @@
     el.msg.textContent = !json && s.bom ? 'BOM 付きの UTF-8 で保存しました（Excel でそのまま開けます）。' : 'UTF-8 で保存しました。';
   });
   H.sample($('c-sample'), [el.input], [window.Constants.SAMPLES.csv]);
-  applySettings();
-  if (H.val(el.input)) update();
+  update();   // 欄が空なら例
 })();

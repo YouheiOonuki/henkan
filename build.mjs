@@ -34,7 +34,7 @@ export function build() {
   });
   const worker = LIBS.concat(['lib/worker.js']).map((p) => `// ---- ${p} ----\n` + read(p)).join('\n');
   const samples = createRequire(import.meta.url)('./constants.js').SAMPLES;
-  const code = `// ---- constants.js の SAMPLES（見本を入れる） ----\nwindow.Constants = { SAMPLES: ${JSON.stringify(samples)} };\n` + LIBS.concat(APPS).map((p) => `// ---- ${p} ----\n` + read(p)).join('\n');
+  const code = `// ---- constants.js の SAMPLES（見本を入れる・欄が空のときの例） ----\nwindow.Constants = { SAMPLES: ${JSON.stringify(samples)} };\n` + LIBS.concat(APPS).map((p) => `// ---- ${p} ----\n` + read(p)).join('\n');
   const tabs = `
 // ---- タブ（1 ファイル版だけ）。選んだタブは # に入れる（保存しない） ----
 (function () {

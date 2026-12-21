@@ -1,0 +1,177 @@
+// 開いた時点で例の結果が見える（diff・json・csv・zenkaku と 1 ファイル版。yorozu-plans Q-2247）。
+// app/*.js を小さな偽の画面で動かし、例が欄の値・保存・コピー・ファイルに入らないことを見る。
+// 本物の画面（Chromium）で 1 ファイル版まで見る分は、Playwright があるときだけ:
+//   NODE_PATH=<playwright を入れた node_modules> node --test tests/example-open.test.js
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { pathToFileURL } = require('node:url');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const { SAMPLES } = require('../constants.js');
+
+let hasPw = true;
+try { require.resolve('playwright'); } catch (e) { hasPw = false; }
+
+const LIBS = ['constants.js', 'lib/kana.js', 'lib/diff.js', 'lib/json.js', 'lib/csv.js', 'lib/ops.js', 'app/common.js'];
+const PAGES = {
+  diff: { k: 'd', inputs: ['d-a', 'd-b'], ex: SAMPLES.diff, own: ['x', 'y'], big: '1 か所が違います', ownBig: '1 か所が違います', out: 'd-out', buttons: [] },
+  json: { k: 'j', inputs: ['j-in'], ex: [SAMPLES.jsonOpen], own: ['{"a":1}'], big: '3 行 21 文字目に誤り', ownBig: '正しい JSON です', out: 'j-err', buttons: ['j-copy', 'j-save'] },
+  csv: { k: 'c', inputs: ['c-in'], ex: [SAMPLES.csv], own: ['a\tb'], big: '3 行 × 3 列', ownBig: '1 行 × 2 列', out: 'c-preview', buttons: ['c-copy', 'c-save'] },
+  zenkaku: { k: 'k', inputs: ['k-in'], ex: [SAMPLES.zenkaku], own: ['Ｘ'], big: '10 か所を変換', ownBig: '1 か所を変換', out: 'k-out', buttons: ['k-copy', 'k-save'] },
+};
+const EX_WORDS = /りんご|みかん|ぶどう|なし|カタカナ|ｶﾀｶﾅ|ABC123|単価/;
+
+/** app/<t>.js を動かす。restored: ブラウザが欄に戻した字 */
+function open(t, { restored = [], settings = null } = {}) {
+  const els = {}, copied = [], blobs = [], winOn = {}, store = settings ? { henkan_settings: JSON.stringify({ [t === 'zenkaku' ? 'kana' : t]: settings }) } : {};
+  let used = 0, timers = [];
+  const el = () => {
+    const cls = new Set(), on = {}, attrs = {}, kids = {};
+    let html = '';
+    return {
+      value: '', placeholder: '', hidden: false, checked: false, disabled: false, on, attrs, scrollTop: 0,
+      get innerHTML() { return html; }, set innerHTML(v) { html = v; },
+      get textContent() { return html.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&'); }, set textContent(v) { html = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); },
+      classList: { toggle: (c, f) => { if (f) cls.add(c); else cls.delete(c); }, contains: (c) => cls.has(c), add: (c) => cls.add(c), remove: (c) => cls.delete(c) },
+      addEventListener: (y, f) => { (on[y] ||= []).push(f); }, dispatchEvent(e) { (on[e.type] || []).forEach((f) => f.call(this, { target: this })); },
+      setAttribute: (a, v) => { attrs[a] = v; }, getAttribute: (a) => attrs[a] ?? null,
+      querySelector: (s) => (kids[s] ||= el()), querySelectorAll: () => [], after() {}, appendChild() {}, click() {}, remove() {}, focus() {},
+    };
+  };
+  const $ = (id) => (els[id] ||= el());
+  const c = PAGES[t];
+  c.inputs.forEach((id, i) => { $(id).value = restored[i] || ''; });
+  const win = {
+    innerWidth: 390, console, WeakMap, TextDecoder, Promise, yzUsed: () => { used++; }, addEventListener: (y, f) => { (winOn[y] ||= []).push(f); },
+    document: { getElementById: (id) => (id === 'henkan-worker-src' ? null : $(id)), body: el(), createElement: el },
+    localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } },
+    navigator: { clipboard: { writeText: (x) => { copied.push(x); return Promise.resolve(); } } },
+    setTimeout: (f) => { timers.push(f); return timers.length; }, clearTimeout: (i) => { timers[i - 1] = null; },
+    URL: { createObjectURL: () => '', revokeObjectURL() {} }, Blob: function (p) { blobs.push(p.join('')); }, Event: function (y) { this.type = y; },
+  };
+  win.window = win; win.self = win;
+  vm.createContext(win);
+  for (const f of LIBS.concat('app/' + t + '.js')) vm.runInContext(read(f), win, { filename: f });
+  const settle = async () => { for (let i = 0; i < 6; i++) { const q = timers; timers = []; q.forEach((f) => f && f()); await new Promise((r) => setImmediate(r)); } };
+  return {
+    $, store, copied, blobs, settle, used: () => used, big: () => $(c.k + '-big').textContent, card: $(c.k + '-result'),
+    live: () => $(c.k + '-result').querySelector('[aria-live]').attrs['aria-live'],
+    type(vals) { c.inputs.forEach((id, i) => { $(id).value = vals[i]; $(id).dispatchEvent({ type: 'input' }); }); },
+    click(id) { $(id).dispatchEvent({ type: 'click' }); },
+    change(e) { ($(c.k + '-form').on.change || []).forEach((f) => f({ target: e })); },
+    pageshow() { winOn.pageshow.forEach((f) => f()); },
+  };
+}
+const isEx = (p) => p.card.classList.contains('is-example');
+
+for (const [t, c] of Object.entries(PAGES)) {
+  test(t + ': 開いた時点で例の結果。欄の値・保存・コピー・ファイルに例は無い。読み上げと使った数の合図も無し', async () => {
+    const p = open(t);
+    assert.equal(p.big(), c.big);
+    assert.equal(isEx(p), true);
+    assert.equal(p.live(), 'off');
+    c.inputs.forEach((id, i) => { assert.equal(p.$(id).value, ''); assert.equal(p.$(id).placeholder, '例：\n' + c.ex[i]); });
+    assert.equal(p.$(c.k + '-out').value, '');
+    for (const b of c.buttons) { assert.equal(p.$(b).disabled, true); p.click(b); }
+    if (t === 'diff') assert.equal(p.$('d-actions').hidden, true);
+    await p.settle();
+    assert.deepEqual([p.copied, p.blobs, p.used(), p.store], [[], [], 0, {}]);
+    // 形を選ぶと、保存に入るのは設定だけ
+    if (t === 'csv') { p.change({ name: 'c-mode', value: 'json' }); assert.match(p.$('c-out').placeholder, /"品名": "りんご"/); assert.equal(p.$('c-out').value, ''); }
+    if (t === 'zenkaku') { p.change({ id: 'k-preset', value: 'allHalf' }); assert.equal(p.$('k-out').placeholder, 'ABC123 ｶﾀｶﾅ'); }
+    if (t === 'json') p.change({ name: 'j-mode', value: 'min' });
+    if (t === 'diff') p.change({ name: 'd-unit', value: 'char' });
+    assert.ok(p.store.henkan_settings);
+    assert.doesNotMatch(p.store.henkan_settings, EX_WORDS);
+    assert.equal(p.used(), 0);
+  });
+
+  test(t + ': 自分の字を入れるとすぐ例が消えて自分の結果に替わり、欄を空にすると例に戻る', async () => {
+    const p = open(t), first = p.$(c.out).innerHTML + p.$(c.out).placeholder;
+    p.type(c.own);
+    assert.equal(isEx(p), false);          // 計算の前に、もう例は無い
+    assert.equal(p.big(), '—');
+    assert.equal(p.live(), 'polite');
+    await p.settle();
+    assert.equal(p.big(), c.ownBig);
+    for (const id of [c.k + '-out', c.k + '-err', c.k + '-preview']) assert.doesNotMatch(p.$(id).innerHTML + p.$(id).value + p.$(id).placeholder, EX_WORDS);
+    assert.ok(p.used() > 0);
+    for (const b of c.buttons) assert.equal(p.$(b).disabled, false);
+    if (c.buttons.length) { p.click(c.buttons[0]); assert.equal(p.copied.length, 1); assert.doesNotMatch(p.copied[0], EX_WORDS); }
+    else assert.equal(p.$('d-actions').hidden, false);
+    p.type(c.inputs.map(() => ''));
+    await p.settle();
+    assert.equal(isEx(p), true);
+    assert.equal(p.$(c.out).innerHTML + p.$(c.out).placeholder, first);
+  });
+
+  test(t + ': ブラウザが前の入力を欄に戻したら、例を出さない（読み込みの前でも後でも）', async () => {
+    const p = open(t, { restored: c.own });
+    assert.equal(isEx(p), false);
+    await p.settle();
+    assert.equal(p.big(), c.ownBig);
+    const q = open(t);
+    c.inputs.forEach((id, i) => { q.$(id).value = c.own[i]; });
+    q.pageshow();
+    await q.settle();
+    assert.equal(isEx(q), false);
+    assert.equal(q.big(), c.ownBig);
+  });
+}
+
+test('zenkaku: 「変換のしかた」を選ぶと、その選び方の結果がすぐ出る', async () => {
+  const p = open('zenkaku');
+  p.type(['ＡＢＣ　カナ']); await p.settle();
+  for (const [v, out] of [['allHalf', 'ABC ｶﾅ'], ['toHira', 'ＡＢＣ　かな'], ['std', 'ABC　カナ']]) {
+    p.change({ id: 'k-preset', value: v }); await p.settle();
+    assert.equal(p.$('k-out').value, out, v);
+  }
+});
+
+test('例の中身: 違いの色・誤りの場所・表・変換した字', () => {
+  const d = open('diff').$('d-out').innerHTML;
+  assert.match(d, /class="c del"/); assert.match(d, /class="c ins"/); assert.match(d, /りんご/); assert.match(d, /ぶどう/);
+  const j = open('json');
+  assert.match(j.$('j-sub').textContent + j.$('j-err').textContent, /余分な/);
+  assert.match(j.$('j-err').innerHTML, /<pre>[\s\S]*\^<\/pre>/);
+  assert.doesNotMatch(j.$('j-err').innerHTML, /j-goto/);
+  assert.match(open('csv').$('c-preview').innerHTML, /<td>みかん, 小<\/td>/);
+  assert.equal(open('zenkaku').$('k-out').placeholder, 'ABC123　カタカナ');
+  for (const w of ['diff', 'csv', 'zenkaku', 'json']) assert.ok(!/<textarea[^>]*placeholder/.test(read(w + '/index.html')), w + ': placeholder は app が見本から入れる');
+});
+
+test('本物の画面: 4 画面と 1 ファイル版の 4 タブで、例 → 自分の字 → 空で例。欄・保存・通信に例は無い', { skip: hasPw ? false : 'playwright が無い', timeout: 60000 }, async () => {
+  const { chromium } = require('playwright');
+  const b = await chromium.launch();
+  try {
+    const run = async (t, c, single) => {
+      const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+      const page = await ctx.newPage(), errs = [], sent = [];
+      page.on('pageerror', (e) => errs.push(e.message));
+      await page.route(/^https?:/, (r) => { if (r.request().method() !== 'GET') sent.push(r.request().url()); return r.abort(); });
+      await page.goto(pathToFileURL(path.join(ROOT, single ? 'henkan.html' : t + '/index.html')).href);
+      if (single) await page.click('#tabbtn-' + t);
+      const big = (x, ex) => page.waitForFunction(([k, v, e]) => document.getElementById(k + '-big').textContent === v && document.getElementById(k + '-result').classList.contains('is-example') === e, [c.k, x, ex]);
+      const st = () => page.evaluate((k) => {
+        const s = document.getElementById(k + '-result');
+        return { ex: s.classList.contains('is-example'), tag: getComputedStyle(document.getElementById(k + '-big'), '::before').content, live: s.querySelector('[aria-live]').getAttribute('aria-live'), ls: JSON.stringify(localStorage), vals: [...document.querySelectorAll('#' + k + '-form textarea')].map((e) => e.value).join('') };
+      }, c.k);
+      await big(c.big, true);
+      assert.deepEqual(await st(), { ex: true, tag: '"例"', live: 'off', ls: '{}', vals: '' }, t);
+      for (let i = 0; i < c.inputs.length; i++) await page.fill('#' + c.inputs[i], c.own[i]);
+      await big(c.ownBig, false);
+      const s = await st();
+      assert.deepEqual([s.ex, s.tag, s.live, s.ls], [false, 'none', 'polite', '{}'], t);
+      assert.doesNotMatch(s.vals, EX_WORDS);
+      for (const id of c.inputs) await page.fill('#' + id, '');
+      await big(c.big, true);
+      assert.equal((await st()).ex, true);
+      assert.deepEqual([errs, sent], [[], []], t);
+      await ctx.close();
+    };
+    await Promise.all(Object.entries(PAGES).flatMap(([t, c]) => [run(t, c, false), run(t, c, true)]));
+  } finally { await b.close(); }
+});

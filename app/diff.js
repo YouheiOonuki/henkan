@@ -9,6 +9,7 @@
   var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), msg: $('d-msg'), viewRow: $('d-view-row'), actions: $('d-actions'), all: $('d-all') };
   var S = H.settings('diff', { unit: 'line', space: false, caseless: false, width: false, view: '', all: false });
   var run = H.runner(), last = null, shownRows = 0, ROWS = 2000;
+  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [], update: update });
 
   function opts() { var s = S.get(); return { space: s.space, caseless: s.caseless, width: s.width }; }
   function view() { var v = S.get().view; return v || (window.innerWidth >= 760 ? 'split' : 'unified'); }
@@ -24,15 +25,17 @@
     var state = $('d-opt').querySelector('.opt-state'); if (state) state.textContent = st;
   }
 
+  // 例を出している間に本人の字が入ったら、例をすぐ消す
+  function leave() { if (last && last.example && !ex.view().example) { last = null; render(); } }
   function update() {
-    var a = H.val(el.a), b = H.val(el.b);
-    if (a === '' && b === '') { last = null; render(); return; }
-    var s = S.get();
+    var v = ex.view(), a = v.texts[0], b = v.texts[1], s = S.get(), op = s.unit === 'char' ? 'diffChars' : 'diffLines';
+    leave();
+    if (v.example) { last = ex.run(op, [a, b, opts()]); shownRows = ROWS; render(); return; }
     if (s.unit === 'char' && (a.length > 200000 || b.length > 200000)) {
       last = { error: '文字単位で比べられるのは 1 つ 20 万字までです。長い文章は「比べ方」で行単位にしてください。' }; render(); return;
     }
     el.sub.textContent = '比べています…（' + H.size(a.length + b.length) + '）';
-    run.run(s.unit === 'char' ? 'diffChars' : 'diffLines', [a, b, opts()]).then(function (r) { last = r; shownRows = ROWS; render(); }, function (e) {
+    run.run(op, [a, b, opts()]).then(function (r) { if (ex.view().example) return; last = r; shownRows = ROWS; render(); }, function (e) {
       if (e && e.cancelled) return;
       last = { error: '比べられませんでした（' + (e && e.message || e) + '）。' }; render();
     });
@@ -41,6 +44,7 @@
 
   function render() {
     applySettings();
+    ex.mark(!!(last && last.example));
     el.out.innerHTML = ''; el.msg.textContent = '';
     el.viewRow.hidden = el.actions.hidden = true;
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; return; }
@@ -53,19 +57,19 @@
       if (r.eolA !== r.eolB && r.eolA !== 'なし' && r.eolB !== 'なし') notes.push('改行コードが違います（A: ' + r.eolA + '、B: ' + r.eolB + '）。');
       if (r.finalEolA !== r.finalEolB && r.linesA.length && r.linesB.length) notes.push('最後の行の後ろの改行が、' + (r.finalEolA ? 'B' : 'A') + ' にはありません。');
       if (n) el.out.innerHTML = r.hunks.length ? lineHtml(r) : '';
-      el.actions.hidden = !n; el.viewRow.hidden = !n;
+      el.actions.hidden = !n || !!r.example; el.viewRow.hidden = !n;
       $('d-copy-unified').hidden = false; $('d-all-label').hidden = false;
     } else {
       var changed = r.add + r.del;
       el.big.textContent = changed ? '削除 ' + H.num(r.del) + ' 字・追加 ' + H.num(r.add) + ' 字' : '違いはありません';
       el.sub.textContent = '同じ ' + H.num(r.same) + ' 字（A ' + H.num(r.lenA) + ' 字、B ' + H.num(r.lenB) + ' 字）';
       if (changed) el.out.innerHTML = charHtml(r);
-      el.actions.hidden = !changed; el.viewRow.hidden = !changed;
+      el.actions.hidden = !changed || !!r.example; el.viewRow.hidden = !changed;
       $('d-copy-unified').hidden = true; $('d-all-label').hidden = true;
     }
     if (r.approx) notes.push('違いが多いため、途中から速さを優先して分けました。最短の分け方ではない所があります。');
     if (notes.length) el.msg.textContent = notes.join(' ');
-    window.yzUsed?.();
+    if (!r.example) window.yzUsed?.();
   }
 
   // --- 行単位の表示 ---
@@ -119,6 +123,7 @@
   // --- 操作 ---
   H.attachFile(el.a, $('d-a-file'), function (name, enc) { el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; update(); });
   H.attachFile(el.b, $('d-b-file'), function (name, enc) { el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; update(); });
+  el.a.addEventListener('input', leave); el.b.addEventListener('input', leave);
   el.a.addEventListener('input', later); el.b.addEventListener('input', later);
   H.sample($('d-sample'), [el.a, el.b], window.Constants.SAMPLES.diff);
   form.addEventListener('change', function (e) {
@@ -137,6 +142,5 @@
   $('d-copy-unified').addEventListener('click', function () {
     run.run('unified', [H.val(el.a), H.val(el.b), opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, el.msg); }, function () {});
   });
-  applySettings();
-  if (H.val(el.a) || H.val(el.b)) update();   // 戻るボタンでブラウザが入力を戻したとき
+  update();   // 欄が空なら例
 })();
