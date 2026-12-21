@@ -9,8 +9,9 @@
   var el = { input: $('j-in'), out: $('j-out'), big: $('j-big'), sub: $('j-sub'), err: $('j-err'), notes: $('j-notes'), msg: $('j-msg'), preview: $('j-preview') };
   var S = H.settings('json', { mode: 'pretty', indent: '2', sortKeys: false, bom: true, tab: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
   var run = H.runner(), last = null;
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.jsonOpen], card: $('j-result'), buttons: [$('j-copy'), $('j-save')], update: update });
 
   function applySettings() {
     var s = S.get();
@@ -20,12 +21,17 @@
     $('j-opt').querySelector('.opt-state').textContent = st;
   }
 
+  // 例を出している間に本人の字が入ったら、例をすぐ消す
+  function leave() { if (last && last.example && !ex.view().example) { last = null; render(); } }
   function update() {
-    var text = H.val(el.input), s = S.get();
+    var v = ex.view(), text = v.texts[0], s = S.get();
+    var args = [text, { mode: s.mode, indent: s.indent === 'tab' ? '\t' : Number(s.indent), sortKeys: s.sortKeys, csv: { delimiter: s.tab ? '\t' : ',' } }];
+    leave();
+    if (v.example) { last = ex.run('json', args); render(); return; }
     if (text.trim() === '') { last = null; render(); return; }
     el.sub.textContent = '確かめています…（' + H.size(text.length) + '）';
-    run.run('json', [text, { mode: s.mode, indent: s.indent === 'tab' ? '\t' : Number(s.indent), sortKeys: s.sortKeys, csv: { delimiter: s.tab ? '\t' : ',' } }])
-      .then(function (r) { last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { ok: false, error: { message: String(e && e.message || e), line: 0, col: 0 } }; render(); });
+    run.run('json', args)
+      .then(function (r) { if (ex.view().example) return; last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { ok: false, error: { message: String(e && e.message || e), line: 0, col: 0 } }; render(); });
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.input).length); });
 
@@ -56,6 +62,7 @@
 
   function render() {
     applySettings();
+    ex.mark(!!(last && last.example));
     el.err.innerHTML = ''; el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (!last.ok) {
@@ -63,8 +70,8 @@
       el.big.textContent = e.line ? e.line + ' 行 ' + e.col + ' 文字目に誤り' : '読めませんでした';
       el.sub.textContent = e.message;
       H.showOut(el.out, '');
-      if (e.line) el.err.innerHTML = '<div class="err-box">' + (e.hint ? H.esc(e.hint) : '') + '<pre>' + H.esc(around(H.val(el.input), e)) + '</pre>' +
-        '<button type="button" class="btn" id="j-goto">入力欄のその位置へ</button></div>';
+      if (e.line) el.err.innerHTML = '<div class="err-box">' + (e.hint ? H.esc(e.hint) : '') + '<pre>' + H.esc(around(ex.view().texts[0], e)) + '</pre>' +
+        (last.example ? '' : '<button type="button" class="btn" id="j-goto">入力欄のその位置へ</button>') + '</div>';
       return;
     }
     var st = last.stats, kind = { obj: 'オブジェクト', arr: '配列', str: '文字列', num: '数', lit: '値' }[st.kind];
@@ -82,8 +89,8 @@
       }
     }
     el.notes.innerHTML = notes.map(function (n) { return '<li>' + H.esc(n) + '</li>'; }).join('');
-    H.showOut(el.out, last.text);
-    window.yzUsed?.();
+    H.showOut(el.out, last.text, last.example);
+    if (!last.example) window.yzUsed?.();
   }
 
   function previewTable(rows, header) {
@@ -96,6 +103,7 @@
   }
 
   H.attachFile(el.input, $('j-file'), function (name, enc) { update(); el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; });
+  el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('j-sample'), [el.input], [window.Constants.SAMPLES.json]);
   form.addEventListener('change', function (e) {
@@ -123,6 +131,5 @@
     H.download(rawOut(), csv ? (s.tab ? 'data.tsv' : 'data.csv') : 'data.json', csv ? 'text/csv' : 'application/json', csv && s.bom);
     el.msg.textContent = csv && s.bom ? 'BOM 付きの UTF-8 で保存しました。' : 'UTF-8 で保存しました。';
   });
-  applySettings();
-  if (H.val(el.input)) update();
+  update();   // 欄が空なら例
 })();

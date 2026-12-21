@@ -153,6 +153,8 @@ fieldset.card { min-width: 0; }
 
 /* 結果: 大きな数字 1 つ＋ 1 行。内訳は details.rels */
 .result-big { font-size: var(--fs-xl); font-weight: 800; color: var(--accent); line-height: var(--lh-tight); }
+/* 開いた時点に見せる例の印 */
+.is-example .result-big::before { content: '例'; display: inline-block; margin-right: var(--sp-2); padding: 0 var(--sp-2); border: 1px solid var(--error); border-radius: var(--radius); font-size: var(--fs-m); line-height: 1.5; vertical-align: middle; color: var(--error); }
 .result-sub { font-size: var(--fs-s); color: var(--muted); }
 details.rels > summary { color: var(--accent); }
 
@@ -285,11 +287,11 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
         <div class="pair">
           <div class="field">
             <div class="label-row"><label for="d-a">元の文章（A）</label><button type="button" class="btn" id="d-a-file">ファイルを開く</button></div>
-            <textarea id="d-a" class="io" rows="7" spellcheck="false" placeholder="ここに貼り付け（ファイルのドロップも可）"></textarea>
+            <textarea id="d-a" class="io" rows="7" spellcheck="false"></textarea>
           </div>
           <div class="field">
             <div class="label-row"><label for="d-b">新しい文章（B）</label><button type="button" class="btn" id="d-b-file">ファイルを開く</button></div>
-            <textarea id="d-b" class="io" rows="7" spellcheck="false" placeholder="ここに貼り付け（ファイルのドロップも可）"></textarea>
+            <textarea id="d-b" class="io" rows="7" spellcheck="false"></textarea>
           </div>
         </div>
         <button type="button" class="btn sample-btn" id="d-sample">見本を入れる</button>
@@ -341,7 +343,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
         <legend>JSON</legend>
         <div class="field">
           <div class="label-row"><label for="j-in">整える・確かめる JSON</label><button type="button" class="btn" id="j-file">ファイルを開く</button></div>
-          <textarea id="j-in" class="io" rows="9" spellcheck="false" data-accept=".json,.txt,application/json,text/plain" placeholder='{"name": "山田", "id": 12345678901234567890}'></textarea>
+          <textarea id="j-in" class="io" rows="9" spellcheck="false" data-accept=".json,.txt,application/json,text/plain"></textarea>
           <button type="button" class="btn sample-btn" id="j-sample">見本を入れる</button>
         </div>
       </fieldset>
@@ -401,7 +403,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
         <legend>CSV</legend>
         <div class="field">
           <div class="label-row"><label for="c-in">整える・変換する CSV</label><button type="button" class="btn" id="c-file">ファイルを開く</button></div>
-          <textarea id="c-in" class="io" rows="9" spellcheck="false" data-accept=".csv,.tsv,.txt,text/csv,text/plain" placeholder="名前,郵便番号&#10;山田,0010001"></textarea>
+          <textarea id="c-in" class="io" rows="9" spellcheck="false" data-accept=".csv,.tsv,.txt,text/csv,text/plain"></textarea>
           <button type="button" class="btn sample-btn" id="c-sample">見本を入れる</button>
         </div>
       </fieldset>
@@ -482,7 +484,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
         <legend>変換する文章</legend>
         <div class="field">
           <div class="label-row"><label for="k-in">文章</label><button type="button" class="btn" id="k-file">ファイルを開く</button></div>
-          <textarea id="k-in" class="io" rows="7" spellcheck="false" placeholder="ｶﾞｲﾄﾞﾌﾞｯｸ　ＡＢＣ－１２３"></textarea>
+          <textarea id="k-in" class="io" rows="7" spellcheck="false"></textarea>
           <button type="button" class="btn sample-btn" id="k-sample">見本を入れる</button>
         </div>
         <div class="field">
@@ -1580,8 +1582,8 @@ self.onmessage = function (e) {
 
 </script>
 <script>
-// ---- constants.js の SAMPLES（見本を入れる） ----
-window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"みかん, 小\",10,45","json":"{\"name\":\"りんご\",\"count\":3,\"tags\":[\"果物\",\"赤\"]}","zenkaku":"ＡＢＣ１２３　ｶﾀｶﾅ","diff":["りんご\nみかん\nぶどう","りんご\nなし\nぶどう"]} };
+// ---- constants.js の SAMPLES（見本を入れる・欄が空のときの例） ----
+window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"みかん, 小\",10,45","json":"{\"name\":\"りんご\",\"count\":3,\"tags\":[\"果物\",\"赤\"]}","jsonOpen":"{\n  \"name\": \"りんご\",\n  \"tags\": [\"果物\", \"赤\",]\n}","zenkaku":"ＡＢＣ１２３　ｶﾀｶﾅ","diff":["りんご\nみかん\nぶどう","りんご\nなし\nぶどう"]} };
 // ---- lib/kana.js ----
 // ===========================
 // 全角・半角・かなの変換（画面から切り離した純粋関数。DOM に触らない）
@@ -2773,12 +2775,12 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   /** 入力欄の中身（開いたファイルならその改行のまま） */
   function val(textarea) { return raws.has(textarea) ? raws.get(textarea) : textarea.value; }
 
-  /** 結果の欄に出す。大きい結果は表示を省き、コピー・保存で取り出してもらう */
-  function showOut(textarea, text) {
+  /** 結果の欄に出す。大きい結果は表示を省き、コピー・保存で取り出してもらう。例の結果は placeholder に出す（欄の値にしない） */
+  function showOut(textarea, text, example) {
     if (textarea._ph == null) textarea._ph = textarea.placeholder;
     var big = text.length > BIG;
-    textarea.value = big ? '' : text;
-    textarea.placeholder = big ? '結果は ' + size(text.length) + 'です。大きいので表示を省いています。「コピー」か「ファイルに保存」で取り出してください。' : textarea._ph;
+    textarea.value = big || example ? '' : text;
+    textarea.placeholder = example ? text : big ? '結果は ' + size(text.length) + 'です。大きいので表示を省いています。「コピー」か「ファイルに保存」で取り出してください。' : textarea._ph;
   }
 
   /** 入力欄にファイルを開くボタンとドロップをつける */
@@ -2811,6 +2813,32 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
       textareas.forEach(function (t, i) { t.value = texts[i]; t.dispatchEvent(new Event('input', { bubbles: true })); });
     });
     refresh();
+  }
+
+  /**
+   * 開いた時点に見せる例。欄がどれも空の間だけ、見本の字を入力の代わりに読む。欄の値・保存・コピーには入れない
+   *   o.inputs … 入力の欄、o.texts … 見本（欄ごと）、o.card … 結果の枠、o.buttons … 例の間は押せないボタン、o.update … 画面の計算し直し
+   */
+  function example(o) {
+    var live = o.card.querySelector('[aria-live]');
+    function view() {
+      var own = o.inputs.map(val), ex = own.every(function (t) { return t === ''; });
+      return { example: ex, texts: ex ? o.texts : own };
+    }
+    o.inputs.forEach(function (t, i) { t.placeholder = '例：\n' + o.texts[i]; });
+    // ブラウザが前の入力を欄に戻したとき、例のままにしない
+    root.addEventListener('pageshow', function () { if (o.card.classList.contains('is-example') && !view().example) o.update(); });
+    return {
+      view: view,
+      /** 例の計算。小さいので Worker を使わずその場で */
+      run: function (op, args) { return Object.assign({}, root.HenkanOps[op](args), { example: true }); },
+      /** 例の印・読み上げの知らせ（例は読まない）・ボタン */
+      mark: function (on) {
+        o.card.classList.toggle('is-example', on);
+        live.setAttribute('aria-live', on ? 'off' : 'polite');
+        o.buttons.forEach(function (b) { b.disabled = on; });
+      },
+    };
   }
 
   /** 文字をファイルとして保存する（この端末の中で作るだけ） */
@@ -2865,7 +2893,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
 
   root.Henkan = {
     settings: settings, runner: runner, debounce: debounce, waitFor: waitFor, esc: esc, num: num, size: size,
-    attachFile: attachFile, val: val, showOut: showOut, setRaw: setRaw, sample: sample, download: download, copy: copy, wireBackup: wireBackup, backupFileName: backupFileName,
+    attachFile: attachFile, val: val, showOut: showOut, setRaw: setRaw, sample: sample, example: example, download: download, copy: copy, wireBackup: wireBackup, backupFileName: backupFileName,
   };
 })(typeof window !== 'undefined' ? window : this);
 
@@ -2881,6 +2909,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), msg: $('d-msg'), viewRow: $('d-view-row'), actions: $('d-actions'), all: $('d-all') };
   var S = H.settings('diff', { unit: 'line', space: false, caseless: false, width: false, view: '', all: false });
   var run = H.runner(), last = null, shownRows = 0, ROWS = 2000;
+  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [], update: update });
 
   function opts() { var s = S.get(); return { space: s.space, caseless: s.caseless, width: s.width }; }
   function view() { var v = S.get().view; return v || (window.innerWidth >= 760 ? 'split' : 'unified'); }
@@ -2896,15 +2925,17 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     var state = $('d-opt').querySelector('.opt-state'); if (state) state.textContent = st;
   }
 
+  // 例を出している間に本人の字が入ったら、例をすぐ消す
+  function leave() { if (last && last.example && !ex.view().example) { last = null; render(); } }
   function update() {
-    var a = H.val(el.a), b = H.val(el.b);
-    if (a === '' && b === '') { last = null; render(); return; }
-    var s = S.get();
+    var v = ex.view(), a = v.texts[0], b = v.texts[1], s = S.get(), op = s.unit === 'char' ? 'diffChars' : 'diffLines';
+    leave();
+    if (v.example) { last = ex.run(op, [a, b, opts()]); shownRows = ROWS; render(); return; }
     if (s.unit === 'char' && (a.length > 200000 || b.length > 200000)) {
       last = { error: '文字単位で比べられるのは 1 つ 20 万字までです。長い文章は「比べ方」で行単位にしてください。' }; render(); return;
     }
     el.sub.textContent = '比べています…（' + H.size(a.length + b.length) + '）';
-    run.run(s.unit === 'char' ? 'diffChars' : 'diffLines', [a, b, opts()]).then(function (r) { last = r; shownRows = ROWS; render(); }, function (e) {
+    run.run(op, [a, b, opts()]).then(function (r) { if (ex.view().example) return; last = r; shownRows = ROWS; render(); }, function (e) {
       if (e && e.cancelled) return;
       last = { error: '比べられませんでした（' + (e && e.message || e) + '）。' }; render();
     });
@@ -2913,6 +2944,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
 
   function render() {
     applySettings();
+    ex.mark(!!(last && last.example));
     el.out.innerHTML = ''; el.msg.textContent = '';
     el.viewRow.hidden = el.actions.hidden = true;
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; return; }
@@ -2925,19 +2957,19 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
       if (r.eolA !== r.eolB && r.eolA !== 'なし' && r.eolB !== 'なし') notes.push('改行コードが違います（A: ' + r.eolA + '、B: ' + r.eolB + '）。');
       if (r.finalEolA !== r.finalEolB && r.linesA.length && r.linesB.length) notes.push('最後の行の後ろの改行が、' + (r.finalEolA ? 'B' : 'A') + ' にはありません。');
       if (n) el.out.innerHTML = r.hunks.length ? lineHtml(r) : '';
-      el.actions.hidden = !n; el.viewRow.hidden = !n;
+      el.actions.hidden = !n || !!r.example; el.viewRow.hidden = !n;
       $('d-copy-unified').hidden = false; $('d-all-label').hidden = false;
     } else {
       var changed = r.add + r.del;
       el.big.textContent = changed ? '削除 ' + H.num(r.del) + ' 字・追加 ' + H.num(r.add) + ' 字' : '違いはありません';
       el.sub.textContent = '同じ ' + H.num(r.same) + ' 字（A ' + H.num(r.lenA) + ' 字、B ' + H.num(r.lenB) + ' 字）';
       if (changed) el.out.innerHTML = charHtml(r);
-      el.actions.hidden = !changed; el.viewRow.hidden = !changed;
+      el.actions.hidden = !changed || !!r.example; el.viewRow.hidden = !changed;
       $('d-copy-unified').hidden = true; $('d-all-label').hidden = true;
     }
     if (r.approx) notes.push('違いが多いため、途中から速さを優先して分けました。最短の分け方ではない所があります。');
     if (notes.length) el.msg.textContent = notes.join(' ');
-    window.yzUsed?.();
+    if (!r.example) window.yzUsed?.();
   }
 
   // --- 行単位の表示 ---
@@ -2991,6 +3023,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   // --- 操作 ---
   H.attachFile(el.a, $('d-a-file'), function (name, enc) { el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; update(); });
   H.attachFile(el.b, $('d-b-file'), function (name, enc) { el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; update(); });
+  el.a.addEventListener('input', leave); el.b.addEventListener('input', leave);
   el.a.addEventListener('input', later); el.b.addEventListener('input', later);
   H.sample($('d-sample'), [el.a, el.b], window.Constants.SAMPLES.diff);
   form.addEventListener('change', function (e) {
@@ -3009,8 +3042,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   $('d-copy-unified').addEventListener('click', function () {
     run.run('unified', [H.val(el.a), H.val(el.b), opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, el.msg); }, function () {});
   });
-  applySettings();
-  if (H.val(el.a) || H.val(el.b)) update();   // 戻るボタンでブラウザが入力を戻したとき
+  update();   // 欄が空なら例
 })();
 
 // ---- app/json.js ----
@@ -3025,8 +3057,9 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var el = { input: $('j-in'), out: $('j-out'), big: $('j-big'), sub: $('j-sub'), err: $('j-err'), notes: $('j-notes'), msg: $('j-msg'), preview: $('j-preview') };
   var S = H.settings('json', { mode: 'pretty', indent: '2', sortKeys: false, bom: true, tab: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
   var run = H.runner(), last = null;
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.jsonOpen], card: $('j-result'), buttons: [$('j-copy'), $('j-save')], update: update });
 
   function applySettings() {
     var s = S.get();
@@ -3036,12 +3069,17 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     $('j-opt').querySelector('.opt-state').textContent = st;
   }
 
+  // 例を出している間に本人の字が入ったら、例をすぐ消す
+  function leave() { if (last && last.example && !ex.view().example) { last = null; render(); } }
   function update() {
-    var text = H.val(el.input), s = S.get();
+    var v = ex.view(), text = v.texts[0], s = S.get();
+    var args = [text, { mode: s.mode, indent: s.indent === 'tab' ? '\t' : Number(s.indent), sortKeys: s.sortKeys, csv: { delimiter: s.tab ? '\t' : ',' } }];
+    leave();
+    if (v.example) { last = ex.run('json', args); render(); return; }
     if (text.trim() === '') { last = null; render(); return; }
     el.sub.textContent = '確かめています…（' + H.size(text.length) + '）';
-    run.run('json', [text, { mode: s.mode, indent: s.indent === 'tab' ? '\t' : Number(s.indent), sortKeys: s.sortKeys, csv: { delimiter: s.tab ? '\t' : ',' } }])
-      .then(function (r) { last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { ok: false, error: { message: String(e && e.message || e), line: 0, col: 0 } }; render(); });
+    run.run('json', args)
+      .then(function (r) { if (ex.view().example) return; last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { ok: false, error: { message: String(e && e.message || e), line: 0, col: 0 } }; render(); });
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.input).length); });
 
@@ -3072,6 +3110,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
 
   function render() {
     applySettings();
+    ex.mark(!!(last && last.example));
     el.err.innerHTML = ''; el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (!last.ok) {
@@ -3079,8 +3118,8 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
       el.big.textContent = e.line ? e.line + ' 行 ' + e.col + ' 文字目に誤り' : '読めませんでした';
       el.sub.textContent = e.message;
       H.showOut(el.out, '');
-      if (e.line) el.err.innerHTML = '<div class="err-box">' + (e.hint ? H.esc(e.hint) : '') + '<pre>' + H.esc(around(H.val(el.input), e)) + '</pre>' +
-        '<button type="button" class="btn" id="j-goto">入力欄のその位置へ</button></div>';
+      if (e.line) el.err.innerHTML = '<div class="err-box">' + (e.hint ? H.esc(e.hint) : '') + '<pre>' + H.esc(around(ex.view().texts[0], e)) + '</pre>' +
+        (last.example ? '' : '<button type="button" class="btn" id="j-goto">入力欄のその位置へ</button>') + '</div>';
       return;
     }
     var st = last.stats, kind = { obj: 'オブジェクト', arr: '配列', str: '文字列', num: '数', lit: '値' }[st.kind];
@@ -3098,8 +3137,8 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
       }
     }
     el.notes.innerHTML = notes.map(function (n) { return '<li>' + H.esc(n) + '</li>'; }).join('');
-    H.showOut(el.out, last.text);
-    window.yzUsed?.();
+    H.showOut(el.out, last.text, last.example);
+    if (!last.example) window.yzUsed?.();
   }
 
   function previewTable(rows, header) {
@@ -3112,6 +3151,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   }
 
   H.attachFile(el.input, $('j-file'), function (name, enc) { update(); el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; });
+  el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('j-sample'), [el.input], [window.Constants.SAMPLES.json]);
   form.addEventListener('change', function (e) {
@@ -3139,8 +3179,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     H.download(rawOut(), csv ? (s.tab ? 'data.tsv' : 'data.csv') : 'data.json', csv ? 'text/csv' : 'application/json', csv && s.bom);
     el.msg.textContent = csv && s.bom ? 'BOM 付きの UTF-8 で保存しました。' : 'UTF-8 で保存しました。';
   });
-  applySettings();
-  if (H.val(el.input)) update();
+  update();   // 欄が空なら例
 })();
 
 // ---- app/csv.js ----
@@ -3155,9 +3194,10 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var el = { input: $('c-in'), out: $('c-out'), big: $('c-big'), sub: $('c-sub'), notes: $('c-notes'), msg: $('c-msg'), preview: $('c-preview') };
   var S = H.settings('csv', { mode: 'csv', delim: 'auto', outDelim: ',', quote: 'auto', eol: 'crlf', bom: true, header: true, numbers: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
   var run = H.runner(), last = null, encoding = '';
   var TAB = function (v) { return v === 'tab' ? '\t' : v; };
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.csv], card: $('c-result'), buttons: [$('c-copy'), $('c-save')], update: update });
 
   function applySettings() {
     var s = S.get();
@@ -3168,17 +3208,22 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     $('c-opt').querySelector('.opt-state').textContent = name + (s.bom ? '・BOM 付きで保存' : '');
   }
 
+  // 例を出している間に本人の字が入ったら、例をすぐ消す
+  function leave() { if (last && last.example && !ex.view().example) { last = null; render(); } }
   function update() {
-    var text = H.val(el.input), s = S.get();
-    if (text === '') { last = null; render(); return; }
+    var v = ex.view(), text = v.texts[0], s = S.get();
+    var args = [text, { delimiter: TAB(s.delim), mode: s.mode, header: s.header, numbers: s.numbers, outDelimiter: TAB(s.outDelim), quote: s.quote, eol: s.eol === 'lf' ? '\n' : '\r\n' }];
+    leave();
+    if (v.example) { last = ex.run('csv', args); render(); return; }
     el.sub.textContent = '読んでいます…（' + H.size(text.length) + '）';
-    run.run('csv', [text, { delimiter: TAB(s.delim), mode: s.mode, header: s.header, numbers: s.numbers, outDelimiter: TAB(s.outDelim), quote: s.quote, eol: s.eol === 'lf' ? '\n' : '\r\n' }])
-      .then(function (r) { last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { fail: String(e && e.message || e) }; render(); });
+    run.run('csv', args)
+      .then(function (r) { if (ex.view().example) return; last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { fail: String(e && e.message || e) }; render(); });
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.input).length); });
 
   function render() {
     applySettings();
+    ex.mark(!!(last && last.example));
     el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '読めませんでした（' + last.fail + '）。'; return; }
@@ -3197,8 +3242,8 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     if (r.warnings.length > 5) notes.push('ほかにも注意が ' + (r.warnings.length - 5) + ' 件あります。');
     el.notes.innerHTML = notes.map(function (n) { return '<li>' + H.esc(n) + '</li>'; }).join('');
     el.preview.innerHTML = previewTable(r.preview, maxCols);
-    H.showOut(el.out, r.text);
-    window.yzUsed?.();
+    H.showOut(el.out, r.text, r.example);
+    if (!r.example) window.yzUsed?.();
   }
 
   function previewTable(rows, width) {
@@ -3214,7 +3259,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   }
 
   H.attachFile(el.input, $('c-file'), function (name, enc) { encoding = enc || ''; update(); });
-  el.input.addEventListener('input', function () { encoding = ''; later(); });
+  el.input.addEventListener('input', function () { encoding = ''; leave(); later(); });
   form.addEventListener('change', function (e) {
     var t = e.target, map = { 'c-delim': 'delim', 'c-outdelim': 'outDelim', 'c-quote': 'quote', 'c-eol': 'eol' };
     if (t.name === 'c-mode') S.set({ mode: t.value });
@@ -3233,8 +3278,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     el.msg.textContent = !json && s.bom ? 'BOM 付きの UTF-8 で保存しました（Excel でそのまま開けます）。' : 'UTF-8 で保存しました。';
   });
   H.sample($('c-sample'), [el.input], [window.Constants.SAMPLES.csv]);
-  applySettings();
-  if (H.val(el.input)) update();
+  update();   // 欄が空なら例
 })();
 
 // ---- app/zenkaku.js ----
@@ -3262,8 +3306,9 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var S = H.settings('kana', { preset: 'std', alnum: 'half', symbol: 'none', space: 'none', kana: 'full', hira: 'none',
     trimEnd: false, collapse: false, edges: false, blank: 'keep', eol: 'keep', nfkc: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
   var run = H.runner(), last = null;
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.zenkaku], card: $('k-result'), buttons: [$('k-copy'), $('k-save')], update: update });
   var NAME = { half: '半角', full: '全角', none: '', kata: 'カタカナに', hira: 'ひらがなに' };
 
   function applySettings() {
@@ -3295,38 +3340,43 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     return o;
   }
 
+  // 例を出している間に本人の字が入ったら、例をすぐ消す
+  function leave() { if (last && last.example && !ex.view().example) { last = null; render(); } }
   function update() {
-    var text = H.val(el.input);
-    if (text === '') { last = null; render(); return; }
-    run.run('kana', [text, opts()]).then(function (r) { last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { fail: String(e && e.message || e) }; render(); });
+    var v = ex.view(), text = v.texts[0];
+    leave();
+    if (v.example) { last = ex.run('kana', [text, opts()]); render(); return; }
+    run.run('kana', [text, opts()]).then(function (r) { if (ex.view().example) return; last = r; render(); }, function (e) { if (e && e.cancelled) return; last = { fail: String(e && e.message || e) }; render(); });
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.input).length); });
 
   function render() {
     applySettings();
+    ex.mark(!!(last && last.example));
     el.msg.textContent = ''; el.pairs.innerHTML = ''; el.pairsBox.hidden = true;
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '変換できませんでした（' + last.fail + '）。'; return; }
-    var same = last.text === H.val(el.input);
+    var input = ex.view().texts[0], same = last.text === input;
     el.big.textContent = last.changed ? H.num(last.changed) + ' か所を変換' : same ? '変える字はありませんでした' : '空白・改行を整理しました';
     var sub = [];
     var keys = Object.keys(last.pairs);
     if (keys.indexOf('NFKC 正規化') >= 0) sub.push('NFKC で変わった字があります');
     var kept = Object.keys(last.kept);
     if (kept.length) sub.push('半角の字が無いため残した字: ' + kept.map(function (k) { return k + '（' + last.kept[k] + '）'; }).join('・'));
-    var linesIn = H.val(el.input).split(/\r\n|\n|\r/).length, linesOut = last.text.split(/\r\n|\n|\r/).length;
+    var linesIn = input.split(/\r\n|\n|\r/).length, linesOut = last.text.split(/\r\n|\n|\r/).length;
     if (linesIn !== linesOut) sub.push('行の数 ' + H.num(linesIn) + ' → ' + H.num(linesOut));
-    el.sub.textContent = sub.join('。') || (last.changed ? '結果を下の欄からコピーできます。' : '');
-    H.showOut(el.out, last.text);
+    el.sub.textContent = sub.join('。') || (last.changed && !last.example ? '結果を下の欄からコピーできます。' : '');
+    H.showOut(el.out, last.text, last.example);
     var list = keys.filter(function (k) { return k !== 'NFKC 正規化'; }).sort(function (a, b) { return last.pairs[b] - last.pairs[a]; });
     if (list.length) {
       el.pairsBox.hidden = false;
       el.pairs.innerHTML = list.slice(0, 60).map(function (k) { return '<li>' + H.esc(k) + ' ×' + H.num(last.pairs[k]) + '</li>'; }).join('') + (list.length > 60 ? '<li>ほか ' + (list.length - 60) + ' 種類</li>' : '');
     }
-    window.yzUsed?.();
+    if (!last.example) window.yzUsed?.();
   }
 
   H.attachFile(el.input, $('k-file'), function (name, enc) { update(); el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; });
+  el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('k-sample'), [el.input], [window.Constants.SAMPLES.zenkaku]);
   form.addEventListener('change', function (e) {
@@ -3345,8 +3395,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   });
   $('k-copy').addEventListener('click', function () { if (rawOut()) H.copy(rawOut(), el.msg); });
   $('k-save').addEventListener('click', function () { if (rawOut()) { H.download(rawOut(), 'henkan.txt', 'text/plain'); el.msg.textContent = 'UTF-8 で保存しました。'; } });
-  applySettings();
-  if (H.val(el.input)) update();
+  update();   // 欄が空なら例
 })();
 
 // ---- app/boot.js ----

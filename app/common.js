@@ -110,12 +110,12 @@
   /** 入力欄の中身（開いたファイルならその改行のまま） */
   function val(textarea) { return raws.has(textarea) ? raws.get(textarea) : textarea.value; }
 
-  /** 結果の欄に出す。大きい結果は表示を省き、コピー・保存で取り出してもらう */
-  function showOut(textarea, text) {
+  /** 結果の欄に出す。大きい結果は表示を省き、コピー・保存で取り出してもらう。例の結果は placeholder に出す（欄の値にしない） */
+  function showOut(textarea, text, example) {
     if (textarea._ph == null) textarea._ph = textarea.placeholder;
     var big = text.length > BIG;
-    textarea.value = big ? '' : text;
-    textarea.placeholder = big ? '結果は ' + size(text.length) + 'です。大きいので表示を省いています。「コピー」か「ファイルに保存」で取り出してください。' : textarea._ph;
+    textarea.value = big || example ? '' : text;
+    textarea.placeholder = example ? text : big ? '結果は ' + size(text.length) + 'です。大きいので表示を省いています。「コピー」か「ファイルに保存」で取り出してください。' : textarea._ph;
   }
 
   /** 入力欄にファイルを開くボタンとドロップをつける */
@@ -148,6 +148,32 @@
       textareas.forEach(function (t, i) { t.value = texts[i]; t.dispatchEvent(new Event('input', { bubbles: true })); });
     });
     refresh();
+  }
+
+  /**
+   * 開いた時点に見せる例。欄がどれも空の間だけ、見本の字を入力の代わりに読む。欄の値・保存・コピーには入れない
+   *   o.inputs … 入力の欄、o.texts … 見本（欄ごと）、o.card … 結果の枠、o.buttons … 例の間は押せないボタン、o.update … 画面の計算し直し
+   */
+  function example(o) {
+    var live = o.card.querySelector('[aria-live]');
+    function view() {
+      var own = o.inputs.map(val), ex = own.every(function (t) { return t === ''; });
+      return { example: ex, texts: ex ? o.texts : own };
+    }
+    o.inputs.forEach(function (t, i) { t.placeholder = '例：\n' + o.texts[i]; });
+    // ブラウザが前の入力を欄に戻したとき、例のままにしない
+    root.addEventListener('pageshow', function () { if (o.card.classList.contains('is-example') && !view().example) o.update(); });
+    return {
+      view: view,
+      /** 例の計算。小さいので Worker を使わずその場で */
+      run: function (op, args) { return Object.assign({}, root.HenkanOps[op](args), { example: true }); },
+      /** 例の印・読み上げの知らせ（例は読まない）・ボタン */
+      mark: function (on) {
+        o.card.classList.toggle('is-example', on);
+        live.setAttribute('aria-live', on ? 'off' : 'polite');
+        o.buttons.forEach(function (b) { b.disabled = on; });
+      },
+    };
   }
 
   /** 文字をファイルとして保存する（この端末の中で作るだけ） */
@@ -202,6 +228,6 @@
 
   root.Henkan = {
     settings: settings, runner: runner, debounce: debounce, waitFor: waitFor, esc: esc, num: num, size: size,
-    attachFile: attachFile, val: val, showOut: showOut, setRaw: setRaw, sample: sample, download: download, copy: copy, wireBackup: wireBackup, backupFileName: backupFileName,
+    attachFile: attachFile, val: val, showOut: showOut, setRaw: setRaw, sample: sample, example: example, download: download, copy: copy, wireBackup: wireBackup, backupFileName: backupFileName,
   };
 })(typeof window !== 'undefined' ? window : this);

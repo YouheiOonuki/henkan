@@ -105,6 +105,7 @@ Microsoft Excel は Microsoft の商標。このツールは Microsoft とは関
 - `localStorage` のキーは `henkan_settings` だけ（4 つの道具の設定。貼った文章は保存しない）。各ページの「設定の保存・書き出し」に、書き出し・読み込み（`henkan-backup-YYYYMMDD.json`）と「保存した内容をすべて消す（初期状態に戻す）」（`data-reset-storage="henkan_"`、`reset-storage.js`。K123 の共通部品と同じもの）
 - PDF のページ（`/henkan/pdf/`）は何も保存しない。選んだ PDF はページを閉じると消える
 - オフライン対応: `sw.js`（キャッシュ名 `henkan-v2`、`./` 配下だけ）。pdf-lib は先に取らず、最初に使ったときにキャッシュする
+- 4 つの道具は、入力の欄が空の間、見本（`constants.js` の `SAMPLES`。json は誤りのある `jsonOpen`）の結果を「例」の印つきで見せる（`app/common.js` の `example`）。例は欄の placeholder と結果の枠にだけ出し、欄の値・保存・コピーに入れない（テスト: `tests/example-open.test.js`）
 
 ## ビルドとテスト
 

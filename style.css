@@ -142,6 +142,8 @@ fieldset.card { min-width: 0; }
 
 /* 結果: 大きな数字 1 つ＋ 1 行。内訳は details.rels */
 .result-big { font-size: var(--fs-xl); font-weight: 800; color: var(--accent); line-height: var(--lh-tight); }
+/* 開いた時点に見せる例の印 */
+.is-example .result-big::before { content: '例'; display: inline-block; margin-right: var(--sp-2); padding: 0 var(--sp-2); border: 1px solid var(--error); border-radius: var(--radius); font-size: var(--fs-m); line-height: 1.5; vertical-align: middle; color: var(--error); }
 .result-sub { font-size: var(--fs-s); color: var(--muted); }
 details.rels > summary { color: var(--accent); }
 
