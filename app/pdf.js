@@ -17,6 +17,9 @@
   var outs = [];    // 最後に作ったファイル: { name, bytes, url }
   var seq = 0, busy = false, lastClicked = -1;
 
+  // 上端の固定バー（面が画面の外にある間、出来上がる物と「保存する」）
+  var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'p-go', jump: 'p-result', text: 'fixbar-text', onClick: function () { go(); } }) : null;
+
   // --- エンジン（Worker か、だめなら画面側） ---
   var enginePromise = null;
   function loadScript(src) {
@@ -85,10 +88,11 @@
     if (!arr.length) return;
     var skipped = arr.filter(function (f) { return !/\.pdf$/i.test(f.name) && f.type !== 'application/pdf'; });
     arr = arr.filter(function (f) { return skipped.indexOf(f) < 0; });
-    if (skipped.length) setStatus('PDF ではないファイル（' + skipped.map(function (f) { return f.name; }).join('、') + '）は入れませんでした。');
+    var note = '';
+    if (skipped.length) setStatus(note = 'PDF ではないファイル（' + skipped.map(function (f) { return f.name; }).join('、') + '）は入れませんでした。');
     if (!arr.length) return;
     busy = true; update();
-    setStatus('読み込んでいます…（' + arr.length + ' ファイル）');
+    $('p-sub').textContent = '読み込んでいます…（' + arr.length + ' ファイル）';
     var chain = engine().then(function (eng) {
       var c = Promise.resolve();
       arr.forEach(function (file) {
@@ -110,13 +114,13 @@
       });
       return c;
     });
-    chain.catch(function (e) { setStatus('読み込めませんでした: ' + e.message); }).then(function () {
+    chain.catch(function (e) { note = '読み込めませんでした: ' + e.message; }).then(function () {
       busy = false;
       var total = okFiles().reduce(function (s, f) { return s + f.size; }, 0);
       setStatus(total > SOFT_LIMIT
         ? '合計 ' + bytes(total) + ' あります。端末のメモリによっては途中で止まることがあります（目安は合計 100MB まで）。'
-        : '');
-      render();
+        : note);
+      clearOuts(); render();
     });
   }
   function setStatus(t) { $('p-status').textContent = t; }
@@ -153,16 +157,11 @@
   function renderGrid() {
     var multi = okFiles().length > 1, n = 0;
     $('p-grid').innerHTML = pages.map(function (p, k) {
-      var f = fileOf(p.fid), pg = f.pages[p.i], eff = P.normRot(pg.rot + p.rot);
-      var side = eff % 180 ? [pg.h, pg.w] : [pg.w, pg.h];
-      var big = Math.max(side[0], side[1]) || 1;
-      var w = Math.round(48 * side[0] / big), h = Math.round(48 * side[1] / big);
-      var name = (multi ? letterOf(p.fid) : '') + (p.i + 1);
-      var no = p.del ? '削除' : String(++n);
+            var no = p.del ? '削除' : String(++n);
       var desc = (multi ? 'ファイル ' + letterOf(p.fid) + ' の ' : '') + (p.i + 1) + ' ページ目' + (p.rot ? '、' + (p.rot > 0 ? '右' : '左') + 'に ' + Math.abs(p.rot) + '°' : '') + (p.del ? '、削除' : '');
       return '<li draggable="true" data-k="' + k + '"><button type="button" class="p-page' + (p.del ? ' del' : '') + '" aria-pressed="' + (p.sel ? 'true' : 'false') + '" data-k="' + k + '" aria-label="' + desc + '">' +
-        '<span class="p-sheet" style="width:' + w + 'px;height:' + h + 'px"><span class="p-up" style="transform:rotate(' + eff + 'deg)">↑</span></span>' +
-        '<span class="p-no">' + esc(name) + '</span><span class="p-out">' + no + '</span></button></li>';
+        sheet(p, 48) +
+        '<span class="p-no">' + esc(pageName(p)) + '</span><span class="p-out">' + no + '</span></button></li>';
     }).join('');
     var sel = pages.filter(function (p) { return p.sel; }).length;
     $('p-sel').textContent = sel ? sel + ' ページを選んでいます。' : '';
@@ -186,40 +185,69 @@
       return { list: r.groups.map(function (g) {
         var lab = P.label(g);
         var tag = how === 'each' || how === 'n' ? 'p' + String(g[0] + 1).padStart(width, '0') + (g.length > 1 ? '-' + String(g[g.length - 1] + 1).padStart(width, '0') : '') : 'p' + lab.replace(/, /g, '_');
-        return { items: g.map(function (i) { return item(act[i]); }), name: base + '_' + tag + '.pdf', label: lab, pages: g.length };
+        return { items: g.map(function (i) { return item(act[i]); }), nos: g, name: base + '_' + tag + '.pdf', label: lab, pages: g.length };
       }) };
     }
     return { list: [{ items: act.map(item), name: base + (m === 'merge' ? '_merged' : '_edited') + '.pdf', pages: act.length }] };
   }
 
+  // 選ぶ前の面の 1 行（出来上がる物）
+  var BEFORE = { merge: '複数の PDF を 1つに', split: 'PDF をページで分ける', pages: 'ページの回転・削除・移動' };
+  var ready = false;   // 押せば保存できる
+  function show(big, sub) {
+    $('p-big').textContent = big; $('p-big').setAttribute('data-len', big.length > 16 ? 'l' : big.length > 12 ? 'm' : 's');
+    $('p-sub').textContent = sub;
+  }
   function summary() {
     var m = mode(), ok = okFiles(), go = $('p-go');
-    go.textContent = m === 'merge' ? '結合して保存' : m === 'split' ? '分割して保存' : '保存する';
-    var big = $('p-big'), sub = $('p-sub');
-    if (!ok.length) { big.textContent = '—'; sub.textContent = files.length ? '開ける PDF がありません。' : ''; go.disabled = true; return; }
-    var pl = plan();
-    if (pl.error != null) { big.textContent = '—'; sub.textContent = pl.error; go.disabled = true; return; }
-    var rot = pages.filter(function (p) { return !p.del && p.rot; }).length, del = pages.filter(function (p) { return p.del; }).length;
-    var edits = (rot ? '回転 ' + rot + ' ページ' : '') + (rot && del ? '・' : '') + (del ? '削除 ' + del + ' ページ' : '');
-    if (m === 'split') {
-      big.textContent = pl.list.length + ' ファイル';
-      var shown = pl.list.slice(0, 6).map(function (o) { return o.label + '（' + o.pages + ' ページ）'; }).join(' ／ ');
-      sub.textContent = '全 ' + active().length + ' ページを ' + shown + (pl.list.length > 6 ? ' ほか' : '') + (edits ? '。' + edits + 'も入ります' : '');
-    } else if (m === 'merge') {
-      big.textContent = pl.list[0].pages + ' ページ';
-      sub.textContent = ok.length > 1 ? ok.map(function (f, k) { return letter(k); }).join('・') + ' の ' + ok.length + ' ファイルを、この順で 1 つにします' + (edits ? '（' + edits + 'も入ります）' : '') : 'ファイルを 2 つ以上入れると、つなげて 1 つにします。';
-    } else {
-      big.textContent = pl.list[0].pages + ' ページ';
-      sub.textContent = edits || '変更はまだありません。ページを選んで回転・削除・移動。';
-    }
-    go.disabled = busy;
+    go.textContent = ok.length ? '保存する' : 'ファイルを選ぶ';
+    ready = false; go.disabled = busy; $('p-range-err').textContent = '';
     $('p-opt-state').textContent = ($('p-keep').checked ? '文書情報を残す' : '文書情報は残さない') + ($('p-name').value.trim() ? '・名前 ' + $('p-name').value.trim() : '');
+    if (!ok.length) show(BEFORE[m], files.length ? '開ける PDF がありません' : 'ファイルは送信しません');
+    else {
+      var pl = plan(), total = active().length;
+      if (pl.error != null) {
+        show(total + 'ページ', pl.error); go.disabled = true;
+        if (m === 'split' && total) $('p-range-err').textContent = pl.error;
+        // 分け方が決まるまでは、番号を見て選べるように全部のページ
+        renderDocs(m === 'split' && total ? [{ name: '全部のページ', pages: total, items: active().map(function (p) { return { id: p.fid, i: p.i, rot: p.rot }; }), nos: active().map(function (p, k) { return k; }) }] : []);
+      } else {
+        var rot = pages.filter(function (p) { return !p.del && p.rot; }).length, del = pages.length - total;
+        var edits = [rot && '回転 ' + rot + 'ページ', del && '削除 ' + del + 'ページ'].filter(Boolean).join('・');
+        if (m === 'split') show(total + 'ページを ' + pl.list.length + 'つに', [edits, pl.list.slice(0, 6).map(function (o) { return o.label; }).join('・') + (pl.list.length > 6 ? ' ほか' : '')].filter(Boolean).join('・'));
+        else if (m === 'merge') show((ok.length > 1 ? ok.length + 'つを 1つに。' : '') + total + 'ページ', edits || (ok.length > 1 ? ok.map(function (f, k) { return letter(k); }).slice(0, 8).join('・') + (ok.length > 8 ? ' ほか' : '') + ' の順' : 'もう 1つ足すと、つなげて 1つに'));
+        else show(total + 'ページ', edits || '変更なし');
+        ready = !busy;
+        renderDocs(m === 'pages' ? [] : pl.list);
+      }
+    }
+    if (bar) bar.set(ready ? $('p-big').textContent : '');
+  }
+
+  // 出来上がりの見本（結合・分割）: 作るファイルごとに、名前とページの形・向き。分割は、つなげた順の番号（「ページ」の欄に書く番号）。多い時は途中まで
+  var MAX_DOCS = 20, MAX_SHEETS = 60;
+  function sheet(p, size) {
+    var pg = fileOf(p.fid).pages[p.i], eff = P.normRot(pg.rot + p.rot), side = eff % 180 ? [pg.h, pg.w] : [pg.w, pg.h], big = Math.max(side[0], side[1]) || 1;
+    return '<span class="p-sheet" style="width:' + Math.round(size * side[0] / big) + 'px;height:' + Math.round(size * side[1] / big) + 'px"><span class="p-up" style="transform:rotate(' + eff + 'deg)">↑</span></span>';
+  }
+  function pageName(p) { return (okFiles().length > 1 ? letterOf(p.fid) : '') + (p.i + 1); }
+  function renderDocs(list) {
+    var left = MAX_SHEETS;
+    $('p-docs').innerHTML = list.slice(0, MAX_DOCS).map(function (o) {
+      var n = Math.min(o.items.length, Math.max(left, 1)); left -= n;
+      return '<div class="p-doc"><p class="p-docname"><b>' + esc(o.name) + '</b> <span class="small">' + o.pages + ' ページ</span></p><ol class="p-sheets">' +
+        o.items.slice(0, n).map(function (it, k) { var p = { fid: it.id, i: it.i, rot: it.rot }; return '<li>' + sheet(p, 48) + '<span class="p-no">' + (o.nos ? o.nos[k] + 1 : esc(pageName(p))) + '</span></li>'; }).join('') +
+        (o.items.length > n ? '<li class="small">ほか ' + (o.items.length - n) + ' ページ</li>' : '') + '</ol></div>';
+    }).join('') + (list.length > MAX_DOCS ? '<p class="small">ほか ' + (list.length - MAX_DOCS) + ' ファイル</p>' : '');
   }
 
   function render() {
-    var m = mode();
-    $('p-files').hidden = m === 'pages' || !files.length;
-    $('p-split').hidden = m !== 'split';
+    var m = mode(), any = okFiles().length > 0;
+    $('p-main').classList.toggle('p-none', !any);
+    $('p-drop').hidden = files.length > 0;
+    $('p-chosen').hidden = !files.length;
+    $('p-sample').hidden = !any;
+    $('p-split').hidden = m !== 'split' || !any;
     $('p-pages').hidden = m !== 'pages';
     var how = $('p-how').value;
     $('p-range-box').hidden = !(how === 'ranges' || how === 'extract');
@@ -228,25 +256,39 @@
     if (m === 'pages') renderGrid();
     summary();
   }
-  function update() { summary(); }
+  // 設定を替えたら、前に作った物は消す（面の 1 行と違う物を残さない）
+  function update() { clearOuts(); summary(); }
 
   // --- 作る ---
   function clearOuts() {
     outs.forEach(function (o) { URL.revokeObjectURL(o.url); });
-    outs = []; $('p-outs').innerHTML = '';
+    outs = []; $('p-outs').innerHTML = ''; $('p-msg').textContent = '';
   }
   function save(name, data, type) {
     var url = URL.createObjectURL(new Blob([data], { type: type }));
     var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     return url;
   }
+  // 押したボタンの字で、済んだ事を 3 秒だけ知らせる
+  function told(t) {
+    $('p-go').textContent = t; if (bar) $('fixbar-do').textContent = t;
+    setTimeout(function () { if (bar) $('fixbar-do').textContent = '保存する'; if (!busy) summary(); }, 3000);
+  }
+  function zipName() { return baseName() + '_split.zip'; }
+  function saveZip() {
+    var z = P.zip(outs.map(function (o) { return { name: o.name, bytes: o.bytes }; }));
+    var url = save(zipName(), z, 'application/zip');
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
   function go() {
+    if (busy) return;
+    if (!okFiles().length) { $('p-file').click(); return; }
     var pl = plan();
-    if (!pl.list || busy) return;
-    busy = true; summary(); clearOuts();
-    $('p-msg').textContent = '作っています…';
+    if (!pl.list) return;
+    busy = true; clearOuts(); summary();
+    var done = false;
+    $('p-go').textContent = '作っています…';
     var opts = { keepInfo: $('p-keep').checked };
-    var t0 = Date.now();
     engine().then(function (eng) {
       return pl.list.length === 1
         ? eng.call('compose', [pl.list[0].items, opts]).then(function (b) { return [b]; })
@@ -258,35 +300,35 @@
         return '<li><a class="btn" href="' + o.url + '" download="' + esc(o.name) + '">' + esc(o.name) + '</a> <span class="small">' + o.pages + ' ページ・' + bytes(o.bytes.length) + '</span></li>';
       }).join('');
       $('p-outs').innerHTML = (outs.length > 1 ? '<li><button type="button" class="btn" id="p-zip">ZIP にまとめて保存（' + outs.length + ' ファイル）</button></li>' : '') + html;
-      if (outs.length === 1) $('p-outs').querySelector('a').click();
+      if (outs.length === 1) $('p-outs').querySelector('a').click(); else saveZip();
+      done = true;
       $('p-msg').textContent = (outs.length === 1 ? '保存しました: ' + outs[0].name + '（' + outs[0].pages + ' ページ・' + bytes(outs[0].bytes.length) + '）。保存されないときは下の名前を押してください。'
-        : outs.length + ' ファイルを作りました。1 つずつ保存するか、ZIP にまとめて保存します。') + '（' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒）';
+        : '保存しました: ' + zipName() + '（' + outs.length + ' ファイル）。1 つずつ保存するときは下の名前を押してください。');
       window.yzUsed?.();
     }).catch(function (e) {
       $('p-msg').textContent = '作れませんでした: ' + e.message;
-    }).then(function () { busy = false; summary(); });
+    }).then(function () { busy = false; summary(); if (done) told('保存しました'); });
   }
 
   // --- 操作 ---
   $('p-pick').addEventListener('click', function () { $('p-file').click(); });
   $('p-file').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
-  var drop = $('p-drop'), form = $('p-form');
+  // ファイルのドロップは、ページのどこでも受ける
+  var drop = $('p-drop'), form = document;
   ['dragenter', 'dragover'].forEach(function (t) {
     form.addEventListener(t, function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); drop.classList.add('drop'); } });
   });
   ['dragleave', 'drop'].forEach(function (t) { form.addEventListener(t, function () { drop.classList.remove('drop'); }); });
   form.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
 
-  document.querySelectorAll('input[name=p-mode]').forEach(function (r) { r.addEventListener('change', function () { clearOuts(); $('p-msg').textContent = ''; render(); }); });
-  ['p-how'].forEach(function (id) { $(id).addEventListener('change', render); });
+  document.querySelectorAll('input[name=p-mode]').forEach(function (r) { r.addEventListener('change', function () { clearOuts(); render(); }); });
+  ['p-how'].forEach(function (id) { $(id).addEventListener('change', function () { clearOuts(); render(); }); });
   ['p-range', 'p-n', 'p-name'].forEach(function (id) { $(id).addEventListener('input', update); });
   $('p-keep').addEventListener('change', update);
   $('p-go').addEventListener('click', go);
   $('p-outs').addEventListener('click', function (e) {
     if (e.target.id !== 'p-zip') return;
-    var z = P.zip(outs.map(function (o) { return { name: o.name, bytes: o.bytes }; }));
-    var url = save(baseName() + '_split.zip', z, 'application/zip');
-    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    saveZip();
   });
 
   // ファイルの一覧: ボタンとドラッグ
@@ -338,4 +380,5 @@
   });
 
   render();
+  document.documentElement.classList.remove('js-loading');   // 面の 1 行を描き終わった（ページの <head> が付けた印）
 })();
