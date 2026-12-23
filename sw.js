@@ -10,7 +10,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'henkan-';
-const CACHE_NAME   = `${CACHE_PREFIX}v4`; // キャッシュする中身の構成を変えたら上げる
+const CACHE_NAME   = `${CACHE_PREFIX}v5`; // キャッシュする中身の構成を変えたら上げる
 
 /** 初回インストール時に取得しておくファイル */
 const PRECACHE_URLS = [
@@ -30,6 +30,8 @@ const PRECACHE_URLS = [
   './pdf/pdf.css',
   './henkan.html',
   './style.css',
+  './skin-v3.css',
+  './screen-v3.js',
   './reset-storage.js',
   './constants.js',
   './lib/kana.js',
