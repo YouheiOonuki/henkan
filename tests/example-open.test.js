@@ -18,8 +18,8 @@ try { require.resolve('playwright'); } catch (e) { hasPw = false; }
 const LIBS = ['constants.js', 'lib/kana.js', 'lib/diff.js', 'lib/json.js', 'lib/csv.js', 'lib/ops.js', 'app/common.js'];
 const PAGES = {
   diff: { k: 'd', inputs: ['d-a', 'd-b'], ex: SAMPLES.diff, own: ['x', 'y'], big: '1 か所が違います', ownBig: '1 か所が違います', out: 'd-out', buttons: [] },
-  json: { k: 'j', inputs: ['j-in'], ex: [SAMPLES.jsonOpen], own: ['{"a":1}'], big: '3 行 21 文字目に誤り', ownBig: '正しい JSON です', out: 'j-err', buttons: ['j-copy', 'j-save'] },
-  csv: { k: 'c', inputs: ['c-in'], ex: [SAMPLES.csv], own: ['a\tb'], big: '3 行 × 3 列', ownBig: '1 行 × 2 列', out: 'c-preview', buttons: ['c-copy', 'c-save'] },
+  json: { k: 'j', inputs: ['j-in'], ex: [SAMPLES.json], own: ['{"a":1}'], big: '正しい JSON です', ownBig: '正しい JSON です', out: 'j-out', buttons: ['j-copy', 'j-save'] },
+  csv: { k: 'c', inputs: ['c-in'], ex: [SAMPLES.csv], own: ['a\tb'], big: '3行 × 3列', ownBig: '1行 × 2列', out: 'c-preview', buttons: ['c-copy', 'c-save'] },
   zenkaku: { k: 'k', inputs: ['k-in'], ex: [SAMPLES.zenkaku], own: ['Ｘ'], big: '10 か所を変換', ownBig: '1 か所を変換', out: 'k-out', buttons: ['k-copy', 'k-save'] },
 };
 const EX_WORDS = /りんご|みかん|ぶどう|なし|カタカナ|ｶﾀｶﾅ|ABC123|単価/;
@@ -141,13 +141,25 @@ test('zenkaku: 面の上の行は、何を何に替えるか。設定を替え�
   p.change({ id: 'k-trimend', checked: true }); assert.equal(what(), '空白・改行の整理');
 });
 
+test('json: 誤りの時は、面に行と列、見本の所に理由・直し方・場所。出力が無いのでコピーと保存は押せない', async () => {
+  const p = open('json');
+  p.type([SAMPLES.jsonError]); await p.settle();
+  assert.equal(p.big(), '3行 21文字目に誤り');
+  assert.match(p.$('j-sub').textContent, /余分な/);
+  assert.match(p.$('j-err').innerHTML, /余分な[\s\S]*カンマを書けません[\s\S]*<pre>[\s\S]*\^<\/pre>[\s\S]*j-goto/);
+  assert.deepEqual([p.$('j-copy').disabled, p.$('j-save').disabled], [true, true]);
+  assert.equal(p.$('j-outbox').hidden, true);
+  p.type(['[1]']); await p.settle();
+  assert.equal(p.$('j-outbox').hidden, false);
+  assert.deepEqual([p.$('j-copy').disabled, p.$('j-save').disabled], [false, false]);
+});
+
 test('例の中身: 違いの色・誤りの場所・表・変換した字', () => {
   const d = open('diff').$('d-out').innerHTML;
   assert.match(d, /class="c del"/); assert.match(d, /class="c ins"/); assert.match(d, /りんご/); assert.match(d, /ぶどう/);
   const j = open('json');
-  assert.match(j.$('j-sub').textContent + j.$('j-err').textContent, /余分な/);
-  assert.match(j.$('j-err').innerHTML, /<pre>[\s\S]*\^<\/pre>/);
-  assert.doesNotMatch(j.$('j-err').innerHTML, /j-goto/);
+  assert.deepEqual(JSON.parse(j.$('j-out').placeholder), JSON.parse(SAMPLES.json)); assert.equal(j.$('j-err').innerHTML, '');
+  assert.equal(j.$('j-sub').textContent, 'オブジェクト・値 6個・入れ子 2段');
   assert.match(open('csv').$('c-preview').innerHTML, /<td>みかん, 小<\/td>/);
   assert.equal(open('zenkaku').$('k-out').placeholder, 'ABC123　カタカナ');
   for (const w of ['diff', 'csv', 'zenkaku', 'json']) assert.ok(!/<textarea[^>]*placeholder/.test(read(w + '/index.html')), w + ': placeholder は app が見本から入れる');

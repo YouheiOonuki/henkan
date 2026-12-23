@@ -11,7 +11,20 @@
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
   function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
   var run = H.runner(), last = null;
-  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.jsonOpen], card: $('j-result'), buttons: [$('j-copy'), $('j-save')], update: update });
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.json], card: $('j-result'), buttons: [$('j-copy'), $('j-save')], update: update });
+
+  // 上端の固定バー（ページの版だけ。面が画面の外にある間、結果の 1 行とコピー）
+  var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'j-copy', jump: 'j-result', text: 'fixbar-text', onClick: copy }) : null;
+  // コピーの知らせは、結果の欄の下と、押したボタンの字の両方に出す
+  var copied = {
+    set textContent(t) {
+      el.msg.textContent = t;
+      var label = t ? t.split('。')[0] : 'コピーする';
+      $('j-copy').textContent = label;
+      if (bar) $('fixbar-do').textContent = label;
+    },
+  };
+  function copy() { if (rawOut()) H.copy(rawOut(), copied); }
 
   function applySettings() {
     var s = S.get();
@@ -63,20 +76,26 @@
   function render() {
     applySettings();
     ex.mark(!!(last && last.example));
+    draw();
+    $('j-copy').disabled = $('j-save').disabled = !rawOut();
+    $('j-outbox').hidden = !!last && !last.ok;   // 誤りの間は、出力が無い
+    if (bar) bar.set(rawOut() ? el.big.textContent : '');
+  }
+  function draw() {
     el.err.innerHTML = ''; el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (!last.ok) {
       var e = last.error;
-      el.big.textContent = e.line ? e.line + ' 行 ' + e.col + ' 文字目に誤り' : '読めませんでした';
+      el.big.textContent = e.line ? e.line + '行 ' + e.col + '文字目に誤り' : '読めませんでした';
       el.sub.textContent = e.message;
       H.showOut(el.out, '');
-      if (e.line) el.err.innerHTML = '<div class="err-box">' + (e.hint ? H.esc(e.hint) : '') + '<pre>' + H.esc(around(ex.view().texts[0], e)) + '</pre>' +
-        (last.example ? '' : '<button type="button" class="btn" id="j-goto">入力欄のその位置へ</button>') + '</div>';
+      if (e.line) el.err.innerHTML = '<div class="err-box"><p><b>' + H.esc(e.message) + '</b></p>' + (e.hint ? '<p>' + H.esc(e.hint) + '</p>' : '') + '<pre>' + H.esc(around(ex.view().texts[0], e)) + '</pre>' +
+        '<button type="button" class="btn" id="j-goto">入力欄のその位置へ</button></div>';
       return;
     }
     var st = last.stats, kind = { obj: 'オブジェクト', arr: '配列', str: '文字列', num: '数', lit: '値' }[st.kind];
     el.big.textContent = '正しい JSON です';
-    el.sub.textContent = '一番外は' + kind + '・値 ' + H.num(st.count) + ' 個・入れ子 ' + st.depth + ' 段';
+    el.sub.textContent = kind + '・値 ' + H.num(st.count) + '個・入れ子 ' + st.depth + '段';
     var notes = [];
     if (last.bom) notes.push('先頭に BOM（U+FEFF）がありました。出力には付けていません（RFC 8259 は付けないことを求めています）。');
     if (last.dupCount) notes.push('同じ名前（キー）が ' + H.num(last.dupCount) + ' か所で重なっています（例: ' + last.dupKeys.slice(0, 3).map(function (d) { return '「' + d.key + '」' + d.line + ' 行'; }).join('、') + '）。多くのプログラムは後ろの値だけを使います。');
@@ -85,7 +104,7 @@
       if (last.tableError) notes.push(last.tableError);
       else {
         notes.push(H.num(last.rows) + ' 行 × ' + H.num(last.cols) + ' 列の表にしました' + (last.header ? '（1 行目は名前。入れ子は「親.子」の列、配列は JSON のまま）' : '') + '。');
-        el.preview.innerHTML = previewTable(last.preview, last.header);
+        el.preview.innerHTML = previewTable(last.preview, last.header, last.rows);
       }
     }
     el.notes.innerHTML = notes.map(function (n) { return '<li>' + H.esc(n) + '</li>'; }).join('');
@@ -93,10 +112,10 @@
     if (!last.example) window.yzUsed?.();
   }
 
-  function previewTable(rows, header) {
+  function previewTable(rows, header, all) {
     if (!rows || !rows.length) return '';
     var head = header ? rows[0] : null, body = header ? rows.slice(1) : rows;
-    var h = '<p class="small">表のプレビュー（先頭 ' + Math.min(body.length, 50) + ' 行）</p><div class="preview"><table>';
+    var h = '<p class="pv-name">表' + (all > 50 ? '（先頭 50 行）' : '') + '</p><div class="preview"><table>';
     if (head) h += '<thead><tr><th class="rn"></th>' + head.map(function (c) { return '<th>' + H.esc(c) + '</th>'; }).join('') + '</tr></thead>';
     h += '<tbody>' + body.slice(0, 50).map(function (r, i) { return '<tr><td class="rn">' + (i + 1) + '</td>' + r.map(function (c) { return '<td>' + H.esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     return h;
@@ -105,7 +124,7 @@
   H.attachFile(el.input, $('j-file'), function (name, enc) { update(); el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; });
   el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
-  H.sample($('j-sample'), [el.input], [window.Constants.SAMPLES.json]);
+  H.sample($('j-sample'), [el.input], [window.Constants.SAMPLES.jsonError]);
   form.addEventListener('change', function (e) {
     var t = e.target;
     if (t.name === 'j-mode') S.set({ mode: t.value });
@@ -124,7 +143,7 @@
     var lh = parseFloat(getComputedStyle(el.input).lineHeight) || 20;
     el.input.scrollTop = Math.max(0, (last.error.line - 3) * lh);
   });
-  $('j-copy').addEventListener('click', function () { if (rawOut()) H.copy(rawOut(), el.msg); });
+  $('j-copy').addEventListener('click', copy);
   $('j-save').addEventListener('click', function () {
     if (!rawOut()) return;
     var s = S.get(), csv = s.mode === 'csv';
