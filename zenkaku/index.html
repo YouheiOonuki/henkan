@@ -69,37 +69,22 @@
 
 <!-- TOOL-BEGIN zenkaku -->
     <form id="k-form" autocomplete="off" onsubmit="return false">
-      <!-- 面: 出来上がる物の 1 行と、主のボタン 1 つ -->
+      <!-- 面: 何を何に替えるか・替えた数・主のボタン 1 つ -->
       <section class="card v3-out" id="k-result" tabindex="-1" aria-label="変換の結果">
-        <div aria-live="polite">
-          <p class="v3-lead" id="k-what"></p>
-          <p class="v3-made result-big" id="k-big">—</p>
-          <p class="result-sub" id="k-sub"></p>
+        <div class="v3-say2" aria-live="polite">
+          <p class="v3-made" id="k-what"></p>
+          <p class="v3-by result-big" id="k-big">—</p>
         </div>
         <button type="button" class="btn-primary" id="k-copy">コピーする</button>
       </section>
 
-      <!-- 出来上がりの見本 -->
-      <section class="card v3-sample">
-        <label for="k-out">変換した文章</label>
-        <textarea id="k-out" class="io out" rows="6" spellcheck="false" readonly></textarea>
-        <div class="btn-row">
-          <button type="button" class="btn" id="k-save">ファイルに保存</button>
-          <p class="small" id="k-msg" aria-live="polite"></p>
-        </div>
-        <details class="rels" id="k-pairs-box" hidden>
-          <summary>変換した文字の内訳</summary>
-          <ul class="pairs" id="k-pairs"></ul>
-        </details>
-      </section>
-
-      <!-- 設定 -->
+      <!-- 主な入力 -->
       <div class="v3-set">
         <fieldset class="card req">
           <legend class="visually-hidden">設定</legend>
           <div class="field">
             <div class="label-row"><label for="k-in">変換する文章</label><button type="button" class="btn" id="k-file">ファイルを開く</button></div>
-            <textarea id="k-in" class="io" rows="6" spellcheck="false"></textarea>
+            <textarea id="k-in" class="io" rows="5" spellcheck="false"></textarea>
             <button type="button" class="btn sample-btn" id="k-sample">サンプルを入力</button>
           </div>
           <div class="field">
@@ -117,7 +102,25 @@
             </select>
           </div>
         </fieldset>
+      </div>
 
+      <!-- 出来上がりの見本 -->
+      <section class="card v3-sample">
+        <label for="k-out">変換した文章</label>
+        <textarea id="k-out" class="io out" rows="5" spellcheck="false" readonly></textarea>
+        <p class="small" id="k-sub" aria-live="polite"></p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="k-save">ファイルに保存</button>
+          <p class="small" id="k-msg" aria-live="polite"></p>
+        </div>
+        <details class="rels" id="k-pairs-box" hidden>
+          <summary>変換した文字の内訳</summary>
+          <ul class="pairs" id="k-pairs"></ul>
+        </details>
+      </section>
+
+      <!-- 折りたたみの設定 -->
+      <div class="v3-fold">
         <div class="opts v3-opts">
           <details class="card opt v3-opt" id="k-opt">
             <summary>くわしい設定 <span class="opt-state">—</span></summary>

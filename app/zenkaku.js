@@ -70,7 +70,9 @@
     if (tidies(s)) parts.push('空白の整理');
     if (s.nfkc) parts.push('NFKC');
     $('k-opt').querySelector('.opt-state').textContent = parts.join('・') || '何も変えない';
-    el.what.textContent = whatText(s);
+    var what = whatText(s), w = what.replace(/[ -~]/g, '').length + what.replace(/[^ -~]/g, '').length * 0.4;   // 全角 1、半角 0.4 と数えた幅
+    el.what.textContent = what;
+    el.what.setAttribute('data-len', w > 14 ? 'l' : w > 11 ? 'm' : 's');
   }
 
   function opts() {
