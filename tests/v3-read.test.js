@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const PAGES = ['guide.html', 'csv/guide.html', 'diff/guide.html', 'json/guide.html', 'pdf/guide.html', 'zenkaku/guide.html'];
+const PAGES = ['index.html', 'guide.html', 'csv/guide.html', 'diff/guide.html', 'json/guide.html', 'pdf/guide.html', 'zenkaku/guide.html'];
 for (const f of PAGES) {
   test(`v3 の枠（読み物）: ${f}`, () => {
     const html = read(f), rel = '../'.repeat(f.split('/').length - 1) || './', main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));

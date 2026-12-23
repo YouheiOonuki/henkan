@@ -243,13 +243,6 @@ pre.char { white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere
 .pairs { columns: 2 12rem; font-size: var(--fs-s); list-style: none; padding: 0; }
 .pairs li { break-inside: avoid; font-family: var(--mono); }
 
-/* 入口（index.html）の一覧 */
-.tool-list { list-style: none; display: grid; gap: var(--sp-3); margin-bottom: var(--sp-4); }
-@media (min-width: 640px) { .tool-list { grid-template-columns: 1fr 1fr; } }
-.tool-list a { display: block; height: 100%; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); text-decoration: none; color: var(--text); }
-.tool-list a strong { color: var(--accent); font-size: var(--fs-m); display: block; margin-bottom: var(--sp-1); }
-.tool-list a span { font-size: var(--fs-s); color: var(--muted); }
-
 /* 1 ファイル版のタブ */
 .tabs { display: flex; flex-wrap: wrap; gap: var(--sp-1); max-width: 1100px; margin: var(--sp-3) auto 0; padding: 0 var(--sp-4); }
 .tabs button { min-height: var(--tap); padding: 0 var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; background: var(--bg-2); color: var(--text); cursor: pointer; }
