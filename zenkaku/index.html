@@ -18,7 +18,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 
   <script type="application/ld+json">
@@ -41,121 +41,157 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../skin-v3.css">
+  <!-- 面の 1 行と見本は script で描くので、描き終わるまで本体を見えなくしてレイアウトのずれ（CLS）を防ぐ。3 秒たったら必ず見せる -->
+  <script>document.documentElement.classList.add('js-loading');setTimeout(function(){document.documentElement.classList.remove('js-loading');},3000);</script>
 </head>
 <body data-root="../">
 
-  <header class="app-header">
-    <h1>全角・半角・かな変換</h1>
-    <p class="subtitle">英数字・カタカナの全角半角、ひらがな⇔カタカナ、空白の整理。入力は外部に送信しません。</p>
+  <header class="v3-head">
+    <a class="v3-logo" href="../../">yorozu-craft</a>
+    <div class="yt-search" role="search" data-base="/" data-lazy>
+      <label for="yt-q" class="visually-hidden">何に困っていますか</label>
+      <div class="yt-row"><input id="yt-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="yt-q-list" autocomplete="off" enterkeyhint="go" placeholder="親の医療費が高い、年末調整"><button type="button" class="yt-go">探す</button></div>
+      <ul id="yt-q-list" role="listbox" aria-label="道具の候補" hidden></ul>
+      <p class="yt-status visually-hidden" aria-live="polite"></p>
+      <p class="yt-empty" hidden>見つかりません。<a href="/all/">すべての道具を見る</a></p>
+    </div>
   </header>
 
-  <main class="app-main">
+  <!-- 面が画面の外にある間、上端に出す 1 行。押すとコピーする（SCREEN.md 1.1「v3 の頁」）。例の間は無い -->
+  <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
+    <button type="button"><span id="fixbar-text"></span><b id="fixbar-do">コピーする</b></button>
+  </div>
+
+  <main class="v3-make">
+
+    <h1>全角・半角・かな変換</h1>
+
 <!-- TOOL-BEGIN zenkaku -->
     <form id="k-form" autocomplete="off" onsubmit="return false">
-      <fieldset class="card req">
-        <legend>変換する文章</legend>
-        <div class="field">
-          <div class="label-row"><label for="k-in">文章</label><button type="button" class="btn" id="k-file">ファイルを開く</button></div>
-          <textarea id="k-in" class="io" rows="7" spellcheck="false"></textarea>
-          <button type="button" class="btn sample-btn" id="k-sample">サンプルを入力</button>
-        </div>
-        <div class="field">
-          <label for="k-preset">変換のしかた</label>
-          <select id="k-preset" class="wide">
-            <option value="std">表記をそろえる（英数字は半角、カナは全角）</option>
-            <option value="stdAll">英数字・記号・空白は半角、カナは全角</option>
-            <option value="kanaFull">半角カナだけ全角にする</option>
-            <option value="alnumHalf">全角の英数字だけ半角にする</option>
-            <option value="allFull">すべて全角にする</option>
-            <option value="allHalf">すべて半角にする（カナも）</option>
-            <option value="toKata">ひらがな → カタカナ</option>
-            <option value="toHira">カタカナ → ひらがな</option>
-            <option value="custom">くわしい設定で選ぶ</option>
-          </select>
-        </div>
-      </fieldset>
-
-      <section class="card result-card" id="k-result" tabindex="-1" aria-labelledby="k-h-result">
-        <h2 id="k-h-result">結果</h2>
+      <!-- 面: 出来上がる物の 1 行と、主のボタン 1 つ -->
+      <section class="card v3-out" id="k-result" tabindex="-1" aria-label="変換の結果">
         <div aria-live="polite">
-          <p class="result-big" id="k-big">—</p>
+          <p class="v3-lead" id="k-what"></p>
+          <p class="v3-made result-big" id="k-big">—</p>
           <p class="result-sub" id="k-sub"></p>
         </div>
-        <label for="k-out" class="small">変換した文章</label>
-        <textarea id="k-out" class="io out" rows="7" spellcheck="false" readonly></textarea>
+        <button type="button" class="btn-primary" id="k-copy">コピーする</button>
+      </section>
+
+      <!-- 出来上がりの見本 -->
+      <section class="card v3-sample">
+        <label for="k-out">変換した文章</label>
+        <textarea id="k-out" class="io out" rows="6" spellcheck="false" readonly></textarea>
         <div class="btn-row">
-          <button type="button" class="btn" id="k-copy">コピー</button>
           <button type="button" class="btn" id="k-save">ファイルに保存</button>
+          <p class="small" id="k-msg" aria-live="polite"></p>
         </div>
-        <p class="small" id="k-msg" aria-live="polite"></p>
         <details class="rels" id="k-pairs-box" hidden>
           <summary>変換した文字の内訳</summary>
           <ul class="pairs" id="k-pairs"></ul>
         </details>
       </section>
 
-      <div class="opts">
-        <details class="card opt" id="k-opt">
-          <summary>くわしい設定: <span class="opt-state">—</span></summary>
-          <div class="select-row">
-            <div class="field"><label for="k-alnum">英数字</label><select id="k-alnum"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
-            <div class="field"><label for="k-symbol">記号（! # ( ) など）</label><select id="k-symbol"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
-            <div class="field"><label for="k-space">空白</label><select id="k-space"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
-            <div class="field"><label for="k-kana">カタカナ</label><select id="k-kana"><option value="none">変えない</option><option value="full">全角に</option><option value="half">半角に</option></select></div>
-            <div class="field"><label for="k-hira">ひらがな・カタカナ</label><select id="k-hira"><option value="none">変えない</option><option value="kata">ひらがな → カタカナ</option><option value="hira">カタカナ → ひらがな</option></select></div>
+      <!-- 設定 -->
+      <div class="v3-set">
+        <fieldset class="card req">
+          <legend class="visually-hidden">設定</legend>
+          <div class="field">
+            <div class="label-row"><label for="k-in">変換する文章</label><button type="button" class="btn" id="k-file">ファイルを開く</button></div>
+            <textarea id="k-in" class="io" rows="6" spellcheck="false"></textarea>
+            <button type="button" class="btn sample-btn" id="k-sample">サンプルを入力</button>
           </div>
-          <fieldset class="plain">
-            <legend>空白・改行の整理</legend>
-            <label class="inline-check"><input type="checkbox" id="k-trimend"> 行末の空白を削除</label>
-            <label class="inline-check"><input type="checkbox" id="k-collapse"> 続いた空白を 1 つにする</label>
-            <label class="inline-check"><input type="checkbox" id="k-edges"> 先頭と末尾の空行を削除</label>
+          <div class="field">
+            <label for="k-preset">変換のしかた</label>
+            <select id="k-preset" class="wide">
+              <option value="std">表記をそろえる（英数字は半角、カナは全角）</option>
+              <option value="stdAll">英数字・記号・空白は半角、カナは全角</option>
+              <option value="kanaFull">半角カナだけ全角にする</option>
+              <option value="alnumHalf">全角の英数字だけ半角にする</option>
+              <option value="allFull">すべて全角にする</option>
+              <option value="allHalf">すべて半角にする（カナも）</option>
+              <option value="toKata">ひらがな → カタカナ</option>
+              <option value="toHira">カタカナ → ひらがな</option>
+              <option value="custom">くわしい設定で選ぶ</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <div class="opts v3-opts">
+          <details class="card opt v3-opt" id="k-opt">
+            <summary>くわしい設定 <span class="opt-state">—</span></summary>
             <div class="select-row">
-              <div class="field"><label for="k-blank">空行</label><select id="k-blank"><option value="keep">そのまま</option><option value="one">続いた空行を 1 行に</option><option value="none">すべて削除</option></select></div>
-              <div class="field"><label for="k-eol">改行コード</label><select id="k-eol"><option value="keep">そのまま</option><option value="lf">LF</option><option value="crlf">CRLF</option></select></div>
+              <div class="field"><label for="k-alnum">英数字</label><select id="k-alnum"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
+              <div class="field"><label for="k-symbol">記号（! # ( ) など）</label><select id="k-symbol"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
+              <div class="field"><label for="k-space">空白</label><select id="k-space"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
+              <div class="field"><label for="k-kana">カタカナ</label><select id="k-kana"><option value="none">変えない</option><option value="full">全角に</option><option value="half">半角に</option></select></div>
+              <div class="field"><label for="k-hira">ひらがな・カタカナ</label><select id="k-hira"><option value="none">変えない</option><option value="kata">ひらがな → カタカナ</option><option value="hira">カタカナ → ひらがな</option></select></div>
             </div>
-          </fieldset>
-          <label class="inline-check"><input type="checkbox" id="k-nfkc"> 最後に Unicode の NFKC 正規化もかける（①→1、㈱→(株) なども変わる）</label>
-          <p class="small">対応表と、NFKC だけにしない理由は<a href="https://yorozu-craft.com/henkan/zenkaku/guide.html#rules">使い方</a>に。</p>
-        </details>
+            <fieldset class="plain">
+              <legend>空白・改行の整理</legend>
+              <label class="inline-check"><input type="checkbox" id="k-trimend"> 行末の空白を削除</label>
+              <label class="inline-check"><input type="checkbox" id="k-collapse"> 続いた空白を 1 つにする</label>
+              <label class="inline-check"><input type="checkbox" id="k-edges"> 先頭と末尾の空行を削除</label>
+              <div class="select-row">
+                <div class="field"><label for="k-blank">空行</label><select id="k-blank"><option value="keep">そのまま</option><option value="one">続いた空行を 1 行に</option><option value="none">すべて削除</option></select></div>
+                <div class="field"><label for="k-eol">改行コード</label><select id="k-eol"><option value="keep">そのまま</option><option value="lf">LF</option><option value="crlf">CRLF</option></select></div>
+              </div>
+            </fieldset>
+            <label class="inline-check"><input type="checkbox" id="k-nfkc"> 最後に Unicode の NFKC 正規化もかける（①→1、㈱→(株) なども変わる）</label>
+            <p class="small">対応表と、NFKC だけにしない理由は<a href="https://yorozu-craft.com/henkan/zenkaku/guide.html#rules">使い方</a>に。</p>
+          </details>
+        </div>
       </div>
     </form>
 <!-- TOOL-END -->
 
-    <details class="card opt no-print" id="file-box">
-      <summary>設定の保存・書き出し</summary>
-      <p class="small">整え方などの設定はこの端末のブラウザ（localStorage、キー <code>henkan_settings</code>）にだけ保存され、外部には送信されません。貼り付けた文章は保存しません。書き出し・読み込み・消去はこの画面のボタンから。</p>
-      <div class="btn-row">
-        <button type="button" class="btn backup-export">ファイルに書き出す</button>
-        <button type="button" class="btn backup-import">ファイルから読み込む</button>
-        <button type="button" class="btn" data-reset-storage="henkan_">保存したデータをすべて削除（初期状態に戻す）</button>
+    <div class="v3-rest">
+      <div class="v3-opts">
+        <details class="v3-opt no-print" id="file-box">
+          <summary>設定の保存・書き出し</summary>
+          <p class="small">整え方などの設定はこの端末のブラウザ（localStorage、キー <code>henkan_settings</code>）にだけ保存され、外部には送信されません。貼り付けた文章は保存しません。書き出し・読み込み・消去はこの画面のボタンから。</p>
+          <div class="btn-row">
+            <button type="button" class="btn backup-export">ファイルに書き出す</button>
+            <button type="button" class="btn backup-import">ファイルから読み込む</button>
+            <button type="button" class="btn" data-reset-storage="henkan_">保存したデータをすべて削除（初期状態に戻す）</button>
+          </div>
+          <input type="file" accept=".json,application/json" hidden>
+          <p class="small backup-msg" aria-live="polite"></p>
+        </details>
+
+        <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
+        <details class="about-tool v3-opt no-print" id="about-tool">
+          <summary>使い方・しくみ・注意</summary>
+          <h3>できること</h3>
+          <p>文章の全角・半角、ひらがな・カタカナを変換します。英数字・記号・空白・カナの全角半角、空白と改行の整理ができます。</p>
+          <h3>使い方の要点</h3>
+          <ul>
+          <li>文章を貼ります。ファイルを開く・ドロップもできます。</li>
+          <li>「変換のしかた」を選びます。既定は、英数字を半角、カナを全角にします。ひらがな → カタカナ、カタカナ → ひらがなもあります。</li>
+          <li>結果と、変換した文字の内訳を確かめて、コピーするか、ファイルに保存します。</li>
+          </ul>
+          <h3>しくみ</h3>
+          <p>1 対 1 で戻せる字だけを自前の対応表で変えます。半角カナの濁点は前の字と 1 文字に合わせます（ｶﾞ→ガ、ﾊﾟ→パ）。Unicode の NFKC だけで変換しないのは、①→1、㈱→(株)、㌔→キロのように、全角半角と関係ない字も変わるためです。NFKC もかけたいときは、くわしい設定で選べます。</p>
+          <h3>注意</h3>
+          <p>貼り付けた文章やファイルは、この端末のブラウザの中だけで処理し、外部には送信しません。文章は保存しません。半角の字が無いもの（ヰ ヱ ヮ ヵ ヶ ヸ ヹ）は変えずに残し、数を出します。範囲の外の ￥・￣・〜（波ダッシュ U+301C）は変えません。結果は元の文章と見比べてから使ってください。</p>
+          <p>しくみや質問の答えは<a href="./guide.html">全角・半角・かな変換の使い方</a>に。</p>
+        </details>
+        <!-- /about-tool -->
       </div>
-      <input type="file" accept=".json,application/json" hidden>
-      <p class="small backup-msg" aria-live="polite"></p>
-    </details>
 
-    <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
-    <details class="about-tool card opt no-print" id="about-tool">
-      <summary>使い方・しくみ・注意</summary>
-      <h3>できること</h3>
-      <p>文章の全角・半角、ひらがな・カタカナを変換します。英数字・記号・空白・カナの全角半角、空白と改行の整理ができます。</p>
-      <h3>使い方の要点</h3>
-      <ul>
-      <li>文章を貼ります。ファイルを開く・ドロップもできます。</li>
-      <li>「変換のしかた」を選びます。既定は、英数字を半角、カナを全角にします。ひらがな → カタカナ、カタカナ → ひらがなもあります。</li>
-      <li>結果と、変換した文字の内訳を確かめて、コピーするか、ファイルに保存します。</li>
-      </ul>
-      <h3>しくみ</h3>
-      <p>1 対 1 で戻せる字だけを自前の対応表で変えます。半角カナの濁点は前の字と 1 文字に合わせます（ｶﾞ→ガ、ﾊﾟ→パ）。Unicode の NFKC だけで変換しないのは、①→1、㈱→(株)、㌔→キロのように、全角半角と関係ない字も変わるためです。NFKC もかけたいときは、くわしい設定で選べます。</p>
-      <h3>注意</h3>
-      <p>貼り付けた文章やファイルは、この端末のブラウザの中だけで処理し、外部には送信しません。文章は保存しません。半角の字が無いもの（ヰ ヱ ヮ ヵ ヶ ヸ ヹ）は変えずに残し、数を出します。範囲の外の ￥・￣・〜（波ダッシュ U+301C）は変えません。結果は元の文章と見比べてから使ってください。</p>
-      <p>しくみや質問の答えは<a href="./guide.html">全角・半角・かな変換の使い方</a>に。</p>
-    </details>
-    <!-- /about-tool -->
+      <div class="v3-end">
+        <p><a href="./guide.html">使い方・よくある質問</a></p>
+        <p><a href="../diff/">テキスト差分</a></p>
+        <p><a href="../json/">JSON 整形</a></p>
+        <p><a href="../csv/">CSV 整形</a></p>
+        <p><a href="../">通信しない 1 ファイル版</a></p>
+      </div>
+    </div>
 
-    <p class="small"><a href="./guide.html">使い方・よくある質問</a> ／ <a href="../diff/">テキスト差分</a>・<a href="../json/">JSON 整形</a>・<a href="../csv/">CSV 整形</a> ／ <a href="../">通信しない 1 ファイル版</a></p>
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="フッターナビゲーション">
       <ul>
         <li><a href="../../">yorozu-craft トップ</a></li>
@@ -177,6 +213,8 @@
   <script src="../lib/ops.js"></script>
   <script src="../reset-storage.js"></script>
   <script src="../constants.js"></script>
+  <script src="../screen.js"></script>
+  <script src="../screen-v3.js"></script>
   <script src="../app/common.js"></script>
   <script src="../app/zenkaku.js"></script>
   <script src="../app/boot.js"></script>

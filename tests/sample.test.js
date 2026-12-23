@@ -16,10 +16,10 @@ try { require.resolve('playwright'); } catch (e) { hasPw = false; }
 
 // 画面ごと: 入力の欄・見本のボタン・結果を見る所
 const PAGES = {
-  csv: { inputs: ['c-in'], btn: 'c-sample', texts: [SAMPLES.csv] },
-  json: { inputs: ['j-in'], btn: 'j-sample', texts: [SAMPLES.json] },
-  diff: { inputs: ['d-a', 'd-b'], btn: 'd-sample', texts: SAMPLES.diff },
-  zenkaku: { inputs: ['k-in'], btn: 'k-sample', texts: [SAMPLES.zenkaku] },
+  csv: { inputs: ['c-in'], btn: 'c-sample', after: 'c-result', texts: [SAMPLES.csv] },
+  json: { inputs: ['j-in'], btn: 'j-sample', after: 'j-result', texts: [SAMPLES.json] },
+  diff: { inputs: ['d-a', 'd-b'], btn: 'd-sample', after: 'd-result', texts: SAMPLES.diff },
+  zenkaku: { inputs: ['k-in'], btn: 'k-sample', after: 'k-preset', texts: [SAMPLES.zenkaku] },
 };
 
 test('見本の字は constants.js の 1 か所（行に書いた文のまま）', () => {
@@ -39,7 +39,7 @@ test('各画面: ボタンは入力の欄のすぐ下に 1 つ、constants.js �
     assert.equal(h.split('>サンプルを入力</button>').length - 1, 1, t);
     const last = h.lastIndexOf('<textarea id="' + c.inputs[c.inputs.length - 1] + '"');
     const btn = h.indexOf('id="' + c.btn + '"');
-    assert.ok(last > 0 && btn > last && btn < h.indexOf('result-card'), t + ' のボタンの位置');
+    assert.ok(last > 0 && btn > last && btn < h.indexOf('id="' + c.after + '"'), t + ' のボタンの位置');
     assert.ok(h.indexOf('<script src="../constants.js"></script>') < h.indexOf('<script src="../app/common.js"></script>'), t);
   }
   assert.ok(!read('pdf/index.html').includes('サンプルを入力'));

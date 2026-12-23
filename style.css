@@ -196,6 +196,13 @@ fieldset.plain legend { font-weight: 700; margin-bottom: var(--sp-1); }
 .select-row .field { margin-bottom: var(--sp-2); }
 .field select.wide { max-width: 100%; }
 
+/* 全角・半角・かな（v3 の画面と、1 ファイル版の両方で使う） */
+.v3-sample > label { display: block; font-weight: 700; margin-bottom: var(--sp-1); }
+.v3-sample > .btn-row { align-items: center; }
+.v3-sample > .btn-row > .small { margin: 0; }
+.app-main .v3-out .btn-primary { margin-top: var(--sp-3); }
+@media (min-width: 800px) { .v3-make #k-out { min-height: 20rem; } }
+
 /* 差分の表 */
 .diff-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); margin-top: var(--sp-2); }
 table.diff { width: 100%; border-collapse: collapse; table-layout: fixed; font: 1rem/1.45 var(--mono); }

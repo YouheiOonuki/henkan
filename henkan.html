@@ -207,6 +207,13 @@ fieldset.plain legend { font-weight: 700; margin-bottom: var(--sp-1); }
 .select-row .field { margin-bottom: var(--sp-2); }
 .field select.wide { max-width: 100%; }
 
+/* 全角・半角・かな（v3 の画面と、1 ファイル版の両方で使う） */
+.v3-sample > label { display: block; font-weight: 700; margin-bottom: var(--sp-1); }
+.v3-sample > .btn-row { align-items: center; }
+.v3-sample > .btn-row > .small { margin: 0; }
+.app-main .v3-out .btn-primary { margin-top: var(--sp-3); }
+@media (min-width: 800px) { .v3-make #k-out { min-height: 20rem; } }
+
 /* 差分の表 */
 .diff-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); margin-top: var(--sp-2); }
 table.diff { width: 100%; border-collapse: collapse; table-layout: fixed; font: 1rem/1.45 var(--mono); }
@@ -473,71 +480,79 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
 </section>
 <section class="tab-panel" id="tab-zenkaku" role="tabpanel" aria-labelledby="tabbtn-zenkaku" hidden>
     <form id="k-form" autocomplete="off" onsubmit="return false">
-      <fieldset class="card req">
-        <legend>変換する文章</legend>
-        <div class="field">
-          <div class="label-row"><label for="k-in">文章</label><button type="button" class="btn" id="k-file">ファイルを開く</button></div>
-          <textarea id="k-in" class="io" rows="7" spellcheck="false"></textarea>
-          <button type="button" class="btn sample-btn" id="k-sample">サンプルを入力</button>
-        </div>
-        <div class="field">
-          <label for="k-preset">変換のしかた</label>
-          <select id="k-preset" class="wide">
-            <option value="std">表記をそろえる（英数字は半角、カナは全角）</option>
-            <option value="stdAll">英数字・記号・空白は半角、カナは全角</option>
-            <option value="kanaFull">半角カナだけ全角にする</option>
-            <option value="alnumHalf">全角の英数字だけ半角にする</option>
-            <option value="allFull">すべて全角にする</option>
-            <option value="allHalf">すべて半角にする（カナも）</option>
-            <option value="toKata">ひらがな → カタカナ</option>
-            <option value="toHira">カタカナ → ひらがな</option>
-            <option value="custom">くわしい設定で選ぶ</option>
-          </select>
-        </div>
-      </fieldset>
-
-      <section class="card result-card" id="k-result" tabindex="-1" aria-labelledby="k-h-result">
-        <h2 id="k-h-result">結果</h2>
+      <!-- 面: 出来上がる物の 1 行と、主のボタン 1 つ -->
+      <section class="card v3-out" id="k-result" tabindex="-1" aria-label="変換の結果">
         <div aria-live="polite">
-          <p class="result-big" id="k-big">—</p>
+          <p class="v3-lead" id="k-what"></p>
+          <p class="v3-made result-big" id="k-big">—</p>
           <p class="result-sub" id="k-sub"></p>
         </div>
-        <label for="k-out" class="small">変換した文章</label>
-        <textarea id="k-out" class="io out" rows="7" spellcheck="false" readonly></textarea>
+        <button type="button" class="btn-primary" id="k-copy">コピーする</button>
+      </section>
+
+      <!-- 出来上がりの見本 -->
+      <section class="card v3-sample">
+        <label for="k-out">変換した文章</label>
+        <textarea id="k-out" class="io out" rows="6" spellcheck="false" readonly></textarea>
         <div class="btn-row">
-          <button type="button" class="btn" id="k-copy">コピー</button>
           <button type="button" class="btn" id="k-save">ファイルに保存</button>
+          <p class="small" id="k-msg" aria-live="polite"></p>
         </div>
-        <p class="small" id="k-msg" aria-live="polite"></p>
         <details class="rels" id="k-pairs-box" hidden>
           <summary>変換した文字の内訳</summary>
           <ul class="pairs" id="k-pairs"></ul>
         </details>
       </section>
 
-      <div class="opts">
-        <details class="card opt" id="k-opt">
-          <summary>くわしい設定: <span class="opt-state">—</span></summary>
-          <div class="select-row">
-            <div class="field"><label for="k-alnum">英数字</label><select id="k-alnum"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
-            <div class="field"><label for="k-symbol">記号（! # ( ) など）</label><select id="k-symbol"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
-            <div class="field"><label for="k-space">空白</label><select id="k-space"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
-            <div class="field"><label for="k-kana">カタカナ</label><select id="k-kana"><option value="none">変えない</option><option value="full">全角に</option><option value="half">半角に</option></select></div>
-            <div class="field"><label for="k-hira">ひらがな・カタカナ</label><select id="k-hira"><option value="none">変えない</option><option value="kata">ひらがな → カタカナ</option><option value="hira">カタカナ → ひらがな</option></select></div>
+      <!-- 設定 -->
+      <div class="v3-set">
+        <fieldset class="card req">
+          <legend class="visually-hidden">設定</legend>
+          <div class="field">
+            <div class="label-row"><label for="k-in">変換する文章</label><button type="button" class="btn" id="k-file">ファイルを開く</button></div>
+            <textarea id="k-in" class="io" rows="6" spellcheck="false"></textarea>
+            <button type="button" class="btn sample-btn" id="k-sample">サンプルを入力</button>
           </div>
-          <fieldset class="plain">
-            <legend>空白・改行の整理</legend>
-            <label class="inline-check"><input type="checkbox" id="k-trimend"> 行末の空白を削除</label>
-            <label class="inline-check"><input type="checkbox" id="k-collapse"> 続いた空白を 1 つにする</label>
-            <label class="inline-check"><input type="checkbox" id="k-edges"> 先頭と末尾の空行を削除</label>
+          <div class="field">
+            <label for="k-preset">変換のしかた</label>
+            <select id="k-preset" class="wide">
+              <option value="std">表記をそろえる（英数字は半角、カナは全角）</option>
+              <option value="stdAll">英数字・記号・空白は半角、カナは全角</option>
+              <option value="kanaFull">半角カナだけ全角にする</option>
+              <option value="alnumHalf">全角の英数字だけ半角にする</option>
+              <option value="allFull">すべて全角にする</option>
+              <option value="allHalf">すべて半角にする（カナも）</option>
+              <option value="toKata">ひらがな → カタカナ</option>
+              <option value="toHira">カタカナ → ひらがな</option>
+              <option value="custom">くわしい設定で選ぶ</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <div class="opts v3-opts">
+          <details class="card opt v3-opt" id="k-opt">
+            <summary>くわしい設定 <span class="opt-state">—</span></summary>
             <div class="select-row">
-              <div class="field"><label for="k-blank">空行</label><select id="k-blank"><option value="keep">そのまま</option><option value="one">続いた空行を 1 行に</option><option value="none">すべて削除</option></select></div>
-              <div class="field"><label for="k-eol">改行コード</label><select id="k-eol"><option value="keep">そのまま</option><option value="lf">LF</option><option value="crlf">CRLF</option></select></div>
+              <div class="field"><label for="k-alnum">英数字</label><select id="k-alnum"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
+              <div class="field"><label for="k-symbol">記号（! # ( ) など）</label><select id="k-symbol"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
+              <div class="field"><label for="k-space">空白</label><select id="k-space"><option value="none">変えない</option><option value="half">半角に</option><option value="full">全角に</option></select></div>
+              <div class="field"><label for="k-kana">カタカナ</label><select id="k-kana"><option value="none">変えない</option><option value="full">全角に</option><option value="half">半角に</option></select></div>
+              <div class="field"><label for="k-hira">ひらがな・カタカナ</label><select id="k-hira"><option value="none">変えない</option><option value="kata">ひらがな → カタカナ</option><option value="hira">カタカナ → ひらがな</option></select></div>
             </div>
-          </fieldset>
-          <label class="inline-check"><input type="checkbox" id="k-nfkc"> 最後に Unicode の NFKC 正規化もかける（①→1、㈱→(株) なども変わる）</label>
-          <p class="small">対応表と、NFKC だけにしない理由は<a href="https://yorozu-craft.com/henkan/zenkaku/guide.html#rules">使い方</a>に。</p>
-        </details>
+            <fieldset class="plain">
+              <legend>空白・改行の整理</legend>
+              <label class="inline-check"><input type="checkbox" id="k-trimend"> 行末の空白を削除</label>
+              <label class="inline-check"><input type="checkbox" id="k-collapse"> 続いた空白を 1 つにする</label>
+              <label class="inline-check"><input type="checkbox" id="k-edges"> 先頭と末尾の空行を削除</label>
+              <div class="select-row">
+                <div class="field"><label for="k-blank">空行</label><select id="k-blank"><option value="keep">そのまま</option><option value="one">続いた空行を 1 行に</option><option value="none">すべて削除</option></select></div>
+                <div class="field"><label for="k-eol">改行コード</label><select id="k-eol"><option value="keep">そのまま</option><option value="lf">LF</option><option value="crlf">CRLF</option></select></div>
+              </div>
+            </fieldset>
+            <label class="inline-check"><input type="checkbox" id="k-nfkc"> 最後に Unicode の NFKC 正規化もかける（①→1、㈱→(株) なども変わる）</label>
+            <p class="small">対応表と、NFKC だけにしない理由は<a href="https://yorozu-craft.com/henkan/zenkaku/guide.html#rules">使い方</a>に。</p>
+          </details>
+        </div>
       </div>
     </form>
 </section>
@@ -3283,7 +3298,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var form = document.getElementById('k-form');
   if (!form) return;
   var H = window.Henkan, $ = function (id) { return document.getElementById(id); };
-  var el = { input: $('k-in'), out: $('k-out'), big: $('k-big'), sub: $('k-sub'), msg: $('k-msg'), pairs: $('k-pairs'), pairsBox: $('k-pairs-box') };
+  var el = { input: $('k-in'), out: $('k-out'), what: $('k-what'), big: $('k-big'), sub: $('k-sub'), msg: $('k-msg'), pairs: $('k-pairs'), pairsBox: $('k-pairs-box') };
   // 変換のしかた（上の選択）と、くわしい設定の中身
   var PRESETS = {
     std: { alnum: 'half', symbol: 'none', space: 'none', kana: 'full', hira: 'none' },
@@ -3304,6 +3319,32 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.zenkaku], card: $('k-result'), buttons: [$('k-copy'), $('k-save')], update: update });
   var NAME = { half: '半角', full: '全角', none: '', kata: 'カタカナに', hira: 'ひらがなに' };
 
+  // 面の上の行: 何を何に替えるか（英数字 → 半角、カナ → 全角）
+  function whatText(s) {
+    var by = { half: [], full: [] }, out = [];
+    [['alnum', '英数字'], ['symbol', '記号'], ['space', '空白'], ['kana', 'カナ']].forEach(function (x) {
+      if (s[x[0]] !== 'none' && !(x[0] === 'kana' && s.hira === 'hira')) by[s[x[0]]].push(x[1]);
+    });
+    ['half', 'full'].forEach(function (k) { if (by[k].length) out.push((by[k].length === 4 ? 'すべて' : by[k].join('・')) + ' → ' + NAME[k]); });
+    if (s.hira !== 'none') out.push(s.hira === 'kata' ? 'ひらがな → カタカナ' : 'カタカナ → ひらがな');
+    if (tidies(s)) out.push('空白・改行の整理');
+    if (s.nfkc) out.push('NFKC 正規化');
+    return out.join('、') || '変換なし';
+  }
+  function tidies(s) { return s.trimEnd || s.collapse || s.edges || s.blank !== 'keep' || s.eol !== 'keep'; }
+  // 上端の固定バー（ページの版だけ。面が画面の外にある間、結果の 1 行とコピー）
+  var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'k-copy', jump: 'k-result', text: 'fixbar-text', onClick: copy }) : null;
+  // コピーの知らせは、結果の欄の下と、押したボタンの字の両方に出す
+  var copied = {
+    set textContent(t) {
+      el.msg.textContent = t;
+      var label = t ? t.split('。')[0] : 'コピーする';
+      $('k-copy').textContent = label;
+      if (bar) $('fixbar-do').textContent = label;
+    },
+  };
+  function copy() { if (rawOut()) H.copy(rawOut(), copied); }
+
   function applySettings() {
     var s = S.get();
     if (!PRESETS[s.preset] && s.preset !== 'custom') s.preset = 'std';
@@ -3318,17 +3359,17 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     if (s.space !== 'none') parts.push('空白' + NAME[s.space]);
     if (s.kana !== 'none') parts.push('カナ' + NAME[s.kana]);
     if (s.hira !== 'none') parts.push(NAME[s.hira]);
-    var tidy = s.trimEnd || s.collapse || s.edges || s.blank !== 'keep' || s.eol !== 'keep';
-    if (tidy) parts.push('空白の整理');
+    if (tidies(s)) parts.push('空白の整理');
     if (s.nfkc) parts.push('NFKC');
     $('k-opt').querySelector('.opt-state').textContent = parts.join('・') || '何も変えない';
+    el.what.textContent = whatText(s);
   }
 
   function opts() {
     var s = S.get(), o = {};
     FIELDS.forEach(function (f) { o[f] = s[f]; });
     var tidy = { trimEnd: s.trimEnd, collapseSpaces: s.collapse, trimEdges: s.edges, blankLines: s.blank, eol: s.eol };
-    if (s.trimEnd || s.collapse || s.edges || s.blank !== 'keep' || s.eol !== 'keep') o.tidy = tidy;
+    if (tidies(s)) o.tidy = tidy;
     o.nfkc = s.nfkc;
     return o;
   }
@@ -3344,7 +3385,8 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.input).length); });
 
-  function render() {
+  function render() { draw(); if (bar) bar.set(rawOut() ? el.big.textContent : ''); }
+  function draw() {
     applySettings();
     ex.mark(!!(last && last.example));
     el.msg.textContent = ''; el.pairs.innerHTML = ''; el.pairsBox.hidden = true;
@@ -3359,7 +3401,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     if (kept.length) sub.push('半角の字が無いため残した字: ' + kept.map(function (k) { return k + '（' + last.kept[k] + '）'; }).join('・'));
     var linesIn = input.split(/\r\n|\n|\r/).length, linesOut = last.text.split(/\r\n|\n|\r/).length;
     if (linesIn !== linesOut) sub.push('行の数 ' + H.num(linesIn) + ' → ' + H.num(linesOut));
-    el.sub.textContent = sub.join('。') || (last.changed && !last.example ? '結果を下の欄からコピーできます。' : '');
+    el.sub.textContent = sub.join('。');
     H.showOut(el.out, last.text, last.example);
     var list = keys.filter(function (k) { return k !== 'NFKC 正規化'; }).sort(function (a, b) { return last.pairs[b] - last.pairs[a]; });
     if (list.length) {
@@ -3387,7 +3429,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     if (t.id === 'k-preset' && t.value === 'custom') $('k-opt').open = true;
     update();
   });
-  $('k-copy').addEventListener('click', function () { if (rawOut()) H.copy(rawOut(), el.msg); });
+  $('k-copy').addEventListener('click', copy);
   $('k-save').addEventListener('click', function () { if (rawOut()) { H.download(rawOut(), 'henkan.txt', 'text/plain'); el.msg.textContent = 'UTF-8 で保存しました。'; } });
   update();   // 欄が空なら例
 })();
@@ -3398,6 +3440,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
 // ===========================
 (function () {
   'use strict';
+  document.documentElement.classList.remove('js-loading');   // 結果を描き終わった（v3 の頁の <head> が付けた印）
   window.Henkan.wireBackup(document.getElementById('file-box'));
   // 登録は ./sw.js（リポジトリの直下）だけ。scope: '/' を指定しない（README「ツールを追加するとき」13）。1 ファイル版では登録しない
   var root = document.body.getAttribute('data-root');

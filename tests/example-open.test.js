@@ -131,6 +131,16 @@ test('zenkaku: 「変換のしかた」を選ぶと、その選び方の結果�
   }
 });
 
+test('zenkaku: 面の上の行は、何を何に替えるか。設定を替えるとすぐ替わる', () => {
+  const p = open('zenkaku'), what = () => p.$('k-what').textContent;
+  assert.equal(what(), '英数字 → 半角、カナ → 全角');
+  for (const [v, t] of [['stdAll', '英数字・記号・空白 → 半角、カナ → 全角'], ['allFull', 'すべて → 全角'], ['allHalf', 'すべて → 半角'], ['toKata', 'ひらがな → カタカナ'], ['toHira', 'カタカナ → ひらがな'], ['kanaFull', 'カナ → 全角']]) {
+    p.change({ id: 'k-preset', value: v }); assert.equal(what(), t, v);
+  }
+  p.change({ id: 'k-kana', value: 'none' }); assert.equal(what(), '変換なし');
+  p.change({ id: 'k-trimend', checked: true }); assert.equal(what(), '空白・改行の整理');
+});
+
 test('例の中身: 違いの色・誤りの場所・表・変換した字', () => {
   const d = open('diff').$('d-out').innerHTML;
   assert.match(d, /class="c del"/); assert.match(d, /class="c ins"/); assert.match(d, /りんご/); assert.match(d, /ぶどう/);
