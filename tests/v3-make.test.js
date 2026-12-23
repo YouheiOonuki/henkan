@@ -9,13 +9,14 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const PAGES = {
   zenkaku: ['k', ['k-what', 'k-big'], ['k-in', 'k-preset'], ['k-out']],
   csv: ['c', ['c-big', 'c-sub'], ['c-in', 'c-mode-h'], ['c-preview', 'c-out']],
+  diff: ['d', ['d-big', 'd-sub'], ['d-a', 'd-b', 'd-swap'], ['d-notes', 'd-out']],
   json: ['j', ['j-big', 'j-sub'], ['j-in', 'j-mode-h'], ['j-err', 'j-preview', 'j-out']],
 };
 
 for (const [t, [k, face, input, out]] of Object.entries(PAGES)) {
   test(t + ': 面 → 主な入力 → 見本 → 折りたたみの設定 → そのほかの順。主のボタンは 1 つで面の中。h1 と JSON-LD の name が同じ', () => {
     const html = read(t + '/index.html'), id = (x) => 'id="' + x + '"';
-    const at = ['<main class="v3-make">', '<h1>', id(k + '-result'), ...face.map(id), 'class="btn-primary"', 'class="v3-set"', ...input.map(id), 'v3-sample"', ...out.map(id), 'class="v3-fold"', id(k + '-opt'), 'class="v3-rest"'].map((s) => html.indexOf(s));
+    const at = ['<main class="v3-make', '<h1>', id(k + '-result'), ...face.map(id), 'class="btn-primary"', 'class="v3-set"', ...input.map(id), 'v3-sample"', ...out.map(id), 'class="v3-fold"', id(k + '-opt'), 'class="v3-rest"'].map((s) => html.indexOf(s));
     assert.ok(at.every((n) => n > 0));
     assert.deepEqual(at, [...at].sort((a, b) => a - b));
     assert.equal(html.split('btn-primary').length - 1, 1);

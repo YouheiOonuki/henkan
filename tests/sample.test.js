@@ -18,7 +18,7 @@ try { require.resolve('playwright'); } catch (e) { hasPw = false; }
 const PAGES = {
   csv: { inputs: ['c-in'], btn: 'c-sample', after: 'c-out', texts: [SAMPLES.csv] },
   json: { inputs: ['j-in'], btn: 'j-sample', after: 'j-out', texts: [SAMPLES.jsonError] },
-  diff: { inputs: ['d-a', 'd-b'], btn: 'd-sample', after: 'd-result', texts: SAMPLES.diff },
+  diff: { inputs: ['d-a', 'd-b'], btn: 'd-sample', after: 'd-out', texts: SAMPLES.diff },
   zenkaku: { inputs: ['k-in'], btn: 'k-sample', after: 'k-preset', texts: [SAMPLES.zenkaku] },
 };
 
@@ -88,7 +88,7 @@ async function check(page, t, c) {
     assert.equal(await page.inputValue('#k-out'), 'ABC123　カタカナ');
   } else {
     await page.waitForFunction(() => document.getElementById('d-big').textContent !== '—');
-    assert.equal(await big.textContent(), '1 か所が違います');
+    assert.equal(await big.textContent(), '1か所が違います');
   }
   assert.equal(await st(), before, t + ': 保存の鍵・値が変わらない');
   // 欄を空にすると押せる。字を 1 つ打つと押せない

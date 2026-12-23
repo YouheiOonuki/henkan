@@ -17,7 +17,7 @@ try { require.resolve('playwright'); } catch (e) { hasPw = false; }
 
 const LIBS = ['constants.js', 'lib/kana.js', 'lib/diff.js', 'lib/json.js', 'lib/csv.js', 'lib/ops.js', 'app/common.js'];
 const PAGES = {
-  diff: { k: 'd', inputs: ['d-a', 'd-b'], ex: SAMPLES.diff, own: ['x', 'y'], big: '1 か所が違います', ownBig: '1 か所が違います', out: 'd-out', buttons: [] },
+  diff: { k: 'd', inputs: ['d-a', 'd-b'], ex: SAMPLES.diff, own: ['x', 'y'], big: '1か所が違います', ownBig: '1か所が違います', out: 'd-out', buttons: ['d-copy'] },
   json: { k: 'j', inputs: ['j-in'], ex: [SAMPLES.json], own: ['{"a":1}'], big: '正しい JSON です', ownBig: '正しい JSON です', out: 'j-out', buttons: ['j-copy', 'j-save'] },
   csv: { k: 'c', inputs: ['c-in'], ex: [SAMPLES.csv], own: ['a\tb'], big: '3行 × 3列', ownBig: '1行 × 2列', out: 'c-preview', buttons: ['c-copy', 'c-save'] },
   zenkaku: { k: 'k', inputs: ['k-in'], ex: [SAMPLES.zenkaku], own: ['Ｘ'], big: '10 か所を変換', ownBig: '1 か所を変換', out: 'k-out', buttons: ['k-copy', 'k-save'] },
@@ -76,7 +76,7 @@ for (const [t, c] of Object.entries(PAGES)) {
     c.inputs.forEach((id, i) => { assert.equal(p.$(id).value, ''); assert.equal(p.$(id).placeholder, '例：\n' + c.ex[i]); });
     assert.equal(p.$(c.k + '-out').value, '');
     for (const b of c.buttons) { assert.equal(p.$(b).disabled, true); p.click(b); }
-    if (t === 'diff') assert.equal(p.$('d-actions').hidden, true);
+    if (t === 'diff') assert.equal(p.$('d-swap').disabled, true);
     await p.settle();
     assert.deepEqual([p.copied, p.blobs, p.used(), p.store], [[], [], 0, {}]);
     // 形を選ぶと、保存に入るのは設定だけ
@@ -100,8 +100,8 @@ for (const [t, c] of Object.entries(PAGES)) {
     for (const id of [c.k + '-out', c.k + '-err', c.k + '-preview']) assert.doesNotMatch(p.$(id).innerHTML + p.$(id).value + p.$(id).placeholder, EX_WORDS);
     assert.ok(p.used() > 0);
     for (const b of c.buttons) assert.equal(p.$(b).disabled, false);
-    if (c.buttons.length) { p.click(c.buttons[0]); assert.equal(p.copied.length, 1); assert.doesNotMatch(p.copied[0], EX_WORDS); }
-    else assert.equal(p.$('d-actions').hidden, false);
+    p.click(c.buttons[0]); await p.settle();   // diff は、押してから unified 形式を作る
+    assert.equal(p.copied.length, 1); assert.doesNotMatch(p.copied[0], EX_WORDS);
     p.type(c.inputs.map(() => ''));
     await p.settle();
     assert.equal(isEx(p), true);
@@ -152,6 +152,22 @@ test('json: 誤りの時は、面に行と列、見本の所に理由・直し�
   p.type(['[1]']); await p.settle();
   assert.equal(p.$('j-outbox').hidden, false);
   assert.deepEqual([p.$('j-copy').disabled, p.$('j-save').disabled], [false, false]);
+});
+
+test('diff: コピーは unified 形式。違いが無い時と、比べられない時は押せない。気づきは違いの上に', async () => {
+  const p = open('diff');
+  assert.equal(p.$('d-sub').textContent, '削除 1行・追加 1行・同じ 2行');
+  p.type(['a\nb', 'a\nc\n']); await p.settle();
+  p.click('d-copy'); await p.settle();
+  assert.match(p.copied[0], /^--- A\n\+\+\+ B\n@@ [\s\S]*\n-b\n[\s\S]*\n?\+c\n/);
+  assert.match(p.$('d-notes').textContent, /改行が、A にはありません/);
+  p.change({ name: 'd-unit', value: 'char' }); await p.settle();
+  assert.match(p.big(), /^削除 1字・追加 \d字$/); assert.equal(p.$('d-copy').disabled, false);
+  p.type(['a', 'a']); await p.settle();
+  assert.deepEqual([p.big(), p.$('d-copy').disabled], ['違いはありません', true]);
+  p.type(['あ'.repeat(200001), 'い']); await p.settle();
+  assert.deepEqual([p.big(), p.$('d-sub').textContent, p.$('d-copy').disabled], ['—', '文字単位は 1つ 20万字までです', true]);
+  assert.match(p.$('d-notes').textContent, /行単位/);
 });
 
 test('例の中身: 違いの色・誤りの場所・表・変換した字', () => {

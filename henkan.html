@@ -208,13 +208,14 @@ fieldset.plain legend { font-weight: 700; margin-bottom: var(--sp-1); }
 .field select.wide { max-width: 100%; }
 
 /* 全角・半角・かな（v3 の画面と、1 ファイル版の両方で使う） */
-:is(.v3-sample, .v3-sample > div) > label { display: block; font-weight: 700; margin-bottom: var(--sp-1); }
+:is(.v3-sample, .v3-sample > div) > label:not(.inline-check) { display: block; font-weight: 700; margin-bottom: var(--sp-1); }
 .v3-sample > .btn-row { align-items: center; }
 .v3-sample > .btn-row > .small { margin: 0; }
 .app-main .v3-out .btn-primary { margin-top: var(--sp-3); }
 @media (min-width: 800px) { .v3-make :is(#k-out, #j-out) { min-height: 20rem; } .v3-make #c-out { min-height: 12rem; } }
 /* CSV・JSON（同じく両方で使う）: 面の補足は 1 行（打つ間に入力欄が動かない。長い理由は見本の欄に全部出す） */
 .v3-make .v3-by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html .v3-make .v3-fold .card.v3-opt[open] { padding-bottom: 20px; }
 .v3-mode { margin-top: var(--sp-3); }
 .flabel { font-weight: 700; }
 .pv-name { font-weight: 700; }
@@ -223,16 +224,34 @@ fieldset.plain legend { font-weight: 700; margin-bottom: var(--sp-1); }
 .v3-sample .err-box { margin: 0 0 var(--sp-4); }
 .v3-sample .preview { margin: var(--sp-1) 0 var(--sp-4); background: var(--card); }
 /* 出力の形: 選んだ物を塗る（3 つでも幅 320 に入る） */
-.v3-make .v3-mode .seg { position: relative; }
-.v3-make .v3-mode .seg input { position: absolute; opacity: 0; }
-.v3-make .v3-mode .seg label { flex: 1 1 auto; justify-content: center; border: 0; padding: 0 10px; font-weight: 700; }
-.v3-make .v3-mode .seg label + label { border-left: 1px solid var(--input-border); }
-.v3-make .v3-mode .seg label:has(input:checked) { background: var(--text); color: var(--bg); }
-.v3-make .v3-mode .seg:has(input:focus-visible) { outline: 4px solid var(--focus-ring); outline-offset: 2px; }
-@media (min-width: 800px) { .v3-make .v3-mode .seg label { padding: 0 16px; } }
-@media (max-width: 359.98px) { .v3-make .v3-mode .seg label { padding: 0 4px; font-size: 16px; } }
-@media (forced-colors: active) { .v3-make .v3-mode .seg label:has(input:checked) { forced-color-adjust: none; background: SelectedItem; color: SelectedItemText; } }
+.v3-make :is(.v3-mode, .view-row) .seg { position: relative; }
+.v3-make :is(.v3-mode, .view-row) .seg input { position: absolute; opacity: 0; }
+.v3-make :is(.v3-mode, .view-row) .seg label { flex: 1 1 auto; justify-content: center; border: 0; padding: 0 10px; font-weight: 700; }
+.v3-make :is(.v3-mode, .view-row) .seg label + label { border-left: 1px solid var(--input-border); }
+.v3-make :is(.v3-mode, .view-row) .seg label:has(input:checked) { background: var(--text); color: var(--bg); }
+.v3-make :is(.v3-mode, .view-row) .seg:has(input:focus-visible) { outline: 4px solid var(--focus-ring); outline-offset: 2px; }
+@media (min-width: 800px) { .v3-make :is(.v3-mode, .view-row) .seg label { padding: 0 16px; } }
+@media (max-width: 359.98px) { .v3-make :is(.v3-mode, .view-row) .seg label { padding: 0 4px; font-size: 16px; } }
+@media (forced-colors: active) { .v3-make :is(.v3-mode, .view-row) .seg label:has(input:checked) { forced-color-adjust: none; background: SelectedItem; color: SelectedItemText; } }
 @media (max-width: 799.98px) { .v3-make .v3-mode { grid-template-columns: minmax(0, 1fr); } .v3-make .preview { max-height: 16rem; } }
+
+/* 差分（入力が 2 つ）: 入力は横に並べ、違いは下に幅いっぱい。長い違いは枠の中で送る（下の設定まで届く） */
+.v3-sample .view-row { margin: 0 0 var(--sp-3); }
+.v3-sample .view-row .small { margin: 0; }
+.v3-sample :is(.diff-scroll, pre.char) { background: var(--card); }
+.pair + .btn-row { margin: 0; }
+.pair + .btn-row .sample-btn { margin: 0; }
+@media screen {
+  .v3-make .diff-scroll { max-height: 70vh; overflow-y: auto; }
+  .v3-make table.diff thead th { position: sticky; top: 0; }
+  .v3-make.v3-two .v3-sample { min-height: 14rem; }
+}
+@media screen and (min-width: 800px) {
+  .v3-make.v3-two { grid-template-columns: minmax(0, 1fr); }
+  .v3-make.v3-two :is(.v3-set, .v3-fold, .v3-rest) { padding-right: var(--gut); }
+  .v3-make.v3-two .v3-set { padding-bottom: 20px; }
+  .v3-make.v3-two .v3-sample { grid-column: 1; grid-row: auto; padding: 20px var(--gut) 28px; }
+}
 
 /* 差分の表 */
 .diff-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); margin-top: var(--sp-2); }
@@ -302,58 +321,70 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
 <main class="app-main app-wide">
 <section class="tab-panel" id="tab-diff" role="tabpanel" aria-labelledby="tabbtn-diff">
     <form id="d-form" autocomplete="off" onsubmit="return false">
-      <fieldset class="card req">
-        <legend>比べる 2 つの文章</legend>
-        <div class="pair">
-          <div class="field">
-            <div class="label-row"><label for="d-a">元の文章（A）</label><button type="button" class="btn" id="d-a-file">ファイルを開く</button></div>
-            <textarea id="d-a" class="io" rows="7" spellcheck="false"></textarea>
-          </div>
-          <div class="field">
-            <div class="label-row"><label for="d-b">新しい文章（B）</label><button type="button" class="btn" id="d-b-file">ファイルを開く</button></div>
-            <textarea id="d-b" class="io" rows="7" spellcheck="false"></textarea>
-          </div>
+      <!-- 面: 違いの数・主のボタン 1 つ -->
+      <section class="card v3-out" id="d-result" tabindex="-1" aria-label="結果">
+        <div class="v3-say2" aria-live="polite">
+          <p class="v3-made result-big" id="d-big">—</p>
+          <p class="v3-by" id="d-sub"></p>
         </div>
-        <button type="button" class="btn sample-btn" id="d-sample">サンプルを入力</button>
-      </fieldset>
+        <button type="button" class="btn-primary" id="d-copy">コピーする</button>
+      </section>
 
-      <section class="card result-card" id="d-result" tabindex="-1" aria-labelledby="d-h-result">
-        <h2 id="d-h-result">違い</h2>
-        <div aria-live="polite">
-          <p class="result-big" id="d-big">—</p>
-          <p class="result-sub" id="d-sub"></p>
-        </div>
-        <div class="view-row" id="d-view-row" hidden>
+      <!-- 比べる 2 つ -->
+      <div class="v3-set">
+        <fieldset class="card req">
+          <legend class="visually-hidden">比べる 2 つの文章</legend>
+          <div class="pair">
+            <div class="field">
+              <div class="label-row"><label for="d-a">元の文章（A）</label><button type="button" class="btn" id="d-a-file">ファイルを開く</button></div>
+              <textarea id="d-a" class="io" rows="5" spellcheck="false"></textarea>
+            </div>
+            <div class="field">
+              <div class="label-row"><label for="d-b">新しい文章（B）</label><button type="button" class="btn" id="d-b-file">ファイルを開く</button></div>
+              <textarea id="d-b" class="io" rows="5" spellcheck="false"></textarea>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn sample-btn" id="d-sample">サンプルを入力</button>
+            <button type="button" class="btn" id="d-swap">A と B を入れ替える</button>
+          </div>
+        </fieldset>
+      </div>
+
+      <!-- 違い -->
+      <section class="card v3-sample" aria-label="違い">
+        <div class="view-row">
           <span class="seg" role="group" aria-label="表示">
             <label><input type="radio" name="d-view" value="split"> 左右に並べる</label>
             <label><input type="radio" name="d-view" value="unified"> 1 列</label>
           </span>
           <label class="inline-check" id="d-all-label"><input type="checkbox" id="d-all"> 同じ行もすべて出す</label>
+          <span class="small copy-form">コピーは unified 形式（diff -u）</span>
         </div>
+        <ul class="notes" id="d-notes"></ul>
         <div id="d-out" class="diff-out"></div>
-        <div class="btn-row" id="d-actions" hidden>
-          <button type="button" class="btn" id="d-copy-unified">unified 形式でコピー</button>
-          <button type="button" class="btn" id="d-swap">A と B を入れ替える</button>
-        </div>
         <p class="small" id="d-msg" aria-live="polite"></p>
       </section>
 
-      <div class="opts">
-        <details class="card opt" id="d-opt">
-          <summary>比べ方: <span class="opt-state">行単位</span></summary>
-          <fieldset class="plain">
-            <legend>単位</legend>
-            <label class="inline-check"><input type="radio" name="d-unit" value="line"> 行（行の中の違う字も色分け）</label>
-            <label class="inline-check"><input type="radio" name="d-unit" value="char"> 文字（改行の少ない文章に）</label>
-          </fieldset>
-          <fieldset class="plain">
-            <legend>同じとみなす違い</legend>
-            <label class="inline-check"><input type="checkbox" id="d-space"> 空白（全角スペース・タブを含む）</label>
-            <label class="inline-check"><input type="checkbox" id="d-case"> 英字の大文字・小文字</label>
-            <label class="inline-check"><input type="checkbox" id="d-width"> 全角・半角（ＡとA、ｶﾞとガ）</label>
-          </fieldset>
-          <p class="small">改行コード（CRLF と LF）と、最後の行の改行の有無は比べません（違うときは結果の下に書きます）。</p>
-        </details>
+      <!-- 折りたたみの設定 -->
+      <div class="v3-fold">
+        <div class="opts v3-opts">
+          <details class="card opt v3-opt" id="d-opt">
+            <summary>比べ方 <span class="opt-state">行単位</span></summary>
+            <fieldset class="plain">
+              <legend>単位</legend>
+              <label class="inline-check"><input type="radio" name="d-unit" value="line"> 行（行の中の違う字も色分け）</label>
+              <label class="inline-check"><input type="radio" name="d-unit" value="char"> 文字（改行の少ない文章に）</label>
+            </fieldset>
+            <fieldset class="plain">
+              <legend>同じとみなす違い</legend>
+              <label class="inline-check"><input type="checkbox" id="d-space"> 空白（全角スペース・タブを含む）</label>
+              <label class="inline-check"><input type="checkbox" id="d-case"> 英字の大文字・小文字</label>
+              <label class="inline-check"><input type="checkbox" id="d-width"> 全角・半角（ＡとA、ｶﾞとガ）</label>
+            </fieldset>
+            <p class="small">改行コード（CRLF と LF）と、最後の行の改行の有無は比べません（違うときは違いの上に書きます）。</p>
+          </details>
+        </div>
       </div>
     </form>
 </section>
@@ -2961,10 +2992,28 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var form = document.getElementById('d-form');
   if (!form) return;
   var H = window.Henkan, $ = function (id) { return document.getElementById(id); };
-  var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), msg: $('d-msg'), viewRow: $('d-view-row'), actions: $('d-actions'), all: $('d-all') };
+  var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), notes: $('d-notes'), msg: $('d-msg'), all: $('d-all') };
   var S = H.settings('diff', { unit: 'line', space: false, caseless: false, width: false, view: '', all: false });
   var run = H.runner(), last = null, shownRows = 0, ROWS = 2000;
-  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [], update: update });
+  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [$('d-copy')], update: update });
+
+  // 上端の固定バー（ページの版だけ。面が画面の外にある間、違いの数とコピー）
+  var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'd-copy', jump: 'd-result', text: 'fixbar-text', onClick: copy }) : null;
+  // コピーの知らせは、違いの表の下と、押したボタンの字の両方に出す
+  var copied = {
+    set textContent(t) {
+      el.msg.textContent = t;
+      var label = t ? t.split('。')[0] : 'コピーする';
+      $('d-copy').textContent = label;
+      if (bar) $('fixbar-do').textContent = label;
+    },
+  };
+  // コピーできるのは、本人の字に違いがある時だけ
+  function canCopy() { return !!last && !last.example && !last.error && last.add + last.del > 0; }
+  function copy() {
+    if (!canCopy()) return;
+    run.run('unified', [H.val(el.a), H.val(el.b), opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, copied); }, function () {});
+  }
 
   function opts() { var s = S.get(); return { space: s.space, caseless: s.caseless, width: s.width }; }
   function view() { var v = S.get().view; return v || (window.innerWidth >= 760 ? 'split' : 'unified'); }
@@ -2987,12 +3036,12 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     leave();
     if (v.example) { last = ex.run(op, [a, b, opts()]); shownRows = ROWS; render(); return; }
     if (s.unit === 'char' && (a.length > 200000 || b.length > 200000)) {
-      last = { error: '文字単位で比べられるのは 1 つ 20 万字までです。長い文章は「比べ方」で行単位にしてください。' }; render(); return;
+      last = { error: '文字単位は 1つ 20万字までです', hint: '長い文章は「比べ方」で行単位にしてください。' }; render(); return;
     }
     el.sub.textContent = '比べています…（' + H.size(a.length + b.length) + '）';
     run.run(op, [a, b, opts()]).then(function (r) { if (ex.view().example) return; last = r; shownRows = ROWS; render(); }, function (e) {
       if (e && e.cancelled) return;
-      last = { error: '比べられませんでした（' + (e && e.message || e) + '）。' }; render();
+      last = { error: '比べられませんでした', hint: String(e && e.message || e) }; render();
     });
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.a).length + H.val(el.b).length); });
@@ -3000,30 +3049,32 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   function render() {
     applySettings();
     ex.mark(!!(last && last.example));
-    el.out.innerHTML = ''; el.msg.textContent = '';
-    el.viewRow.hidden = el.actions.hidden = true;
+    draw();
+    $('d-copy').disabled = !canCopy();
+    $('d-swap').disabled = ex.view().example;
+    el.big.setAttribute('data-len', el.big.textContent.length > 14 ? 'l' : el.big.textContent.length > 11 ? 'm' : 's');
+    if (bar) bar.set(canCopy() ? el.big.textContent : '');
+  }
+  function draw() {
+    el.out.innerHTML = ''; el.notes.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; return; }
-    if (last.error) { el.big.textContent = '—'; el.sub.textContent = last.error; return; }
-    var r = last, notes = [];
+    if (last.error) { el.big.textContent = '—'; el.sub.textContent = last.error; el.notes.innerHTML = '<li>' + H.esc(last.hint) + '</li>'; return; }
+    var r = last, notes = [], changed = r.add + r.del;
     if (r.mode === 'line') {
       var n = r.hunks.filter(function (h) { return h.t === 'ch'; }).length;
-      el.big.textContent = n ? H.num(n) + ' か所が違います' : '違いはありません';
-      el.sub.textContent = '削除 ' + H.num(r.del) + ' 行・追加 ' + H.num(r.add) + ' 行・同じ ' + H.num(r.same) + ' 行（A ' + H.num(r.linesA.length) + ' 行、B ' + H.num(r.linesB.length) + ' 行）';
+      el.big.textContent = n ? H.num(n) + 'か所が違います' : '違いはありません';
+      el.sub.textContent = '削除 ' + H.num(r.del) + '行・追加 ' + H.num(r.add) + '行・同じ ' + H.num(r.same) + '行';
       if (r.eolA !== r.eolB && r.eolA !== 'なし' && r.eolB !== 'なし') notes.push('改行コードが違います（A: ' + r.eolA + '、B: ' + r.eolB + '）。');
       if (r.finalEolA !== r.finalEolB && r.linesA.length && r.linesB.length) notes.push('最後の行の後ろの改行が、' + (r.finalEolA ? 'B' : 'A') + ' にはありません。');
-      if (n) el.out.innerHTML = r.hunks.length ? lineHtml(r) : '';
-      el.actions.hidden = !n || !!r.example; el.viewRow.hidden = !n;
-      $('d-copy-unified').hidden = false; $('d-all-label').hidden = false;
+      el.out.innerHTML = r.hunks.length ? lineHtml(r) : '';
     } else {
-      var changed = r.add + r.del;
-      el.big.textContent = changed ? '削除 ' + H.num(r.del) + ' 字・追加 ' + H.num(r.add) + ' 字' : '違いはありません';
-      el.sub.textContent = '同じ ' + H.num(r.same) + ' 字（A ' + H.num(r.lenA) + ' 字、B ' + H.num(r.lenB) + ' 字）';
-      if (changed) el.out.innerHTML = charHtml(r);
-      el.actions.hidden = !changed || !!r.example; el.viewRow.hidden = !changed;
-      $('d-copy-unified').hidden = true; $('d-all-label').hidden = true;
+      el.big.textContent = changed ? '削除 ' + H.num(r.del) + '字・追加 ' + H.num(r.add) + '字' : '違いはありません';
+      el.sub.textContent = '同じ ' + H.num(r.same) + '字';
+      el.out.innerHTML = charHtml(r);
     }
+    $('d-all-label').hidden = r.mode !== 'line';
     if (r.approx) notes.push('違いが多いため、途中から速さを優先して分けました。最短の分け方ではない所があります。');
-    if (notes.length) el.msg.textContent = notes.join(' ');
+    el.notes.innerHTML = notes.map(function (t) { return '<li>' + H.esc(t) + '</li>'; }).join('');
     if (!r.example) window.yzUsed?.();
   }
 
@@ -3094,9 +3145,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   });
   el.out.addEventListener('click', function (e) { if (e.target.id === 'd-more') { shownRows += ROWS; render(); } });
   $('d-swap').addEventListener('click', function () { var t = H.val(el.a); H.setRaw(el.a, H.val(el.b)); H.setRaw(el.b, t); update(); });
-  $('d-copy-unified').addEventListener('click', function () {
-    run.run('unified', [H.val(el.a), H.val(el.b), opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, el.msg); }, function () {});
-  });
+  $('d-copy').addEventListener('click', copy);
   update();   // 欄が空なら例
 })();
 
