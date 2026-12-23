@@ -138,7 +138,7 @@
     });
   }
 
-  /** 「見本を入れる」: 欄がどれも空のときだけ押せる（入っている字を置き換えない）。押すと見本を入れ、input を起こして今の動きで結果を出す。見本は保存しない */
+  /** 「サンプルを入力」: 欄がどれも空のときだけ押せる（入っている字を置き換えない）。押すと見本を入れ、input を起こして今の動きで結果を出す。見本は保存しない */
   function sample(button, textareas, texts) {
     if (!button) return;
     function refresh() { button.disabled = textareas.some(function (t) { return val(t) !== ''; }); }
@@ -213,9 +213,9 @@
         var o = null;
         try { o = JSON.parse(text); } catch (e) { o = null; }
         if (!o || typeof o !== 'object' || o.tool !== TOOL) { msg.textContent = o && typeof o.tool === 'string' ? 'ほかのツール（' + String(o.tool).slice(0, 40) + '）のファイルです。' : 'ファイルを読み取れませんでした。このツールの「ファイルに書き出す」で作った .json ファイルを選んでください。'; return; }
-        if (o.version !== BACKUP_VERSION) { msg.textContent = 'ファイルの形式が正しくないため読み込めません。この道具の「ファイルに書き出す」で保存したファイルを選んでください。'; return; }
+        if (o.version !== BACKUP_VERSION) { msg.textContent = 'ファイルの形式が正しくないため読み込めません。このツールの「ファイルに書き出す」で保存したファイルを選んでください。'; return; }
         var s = o.data && o.data.settings;
-        if (!s || typeof s !== 'object' || Array.isArray(s)) { msg.textContent = 'ファイルの中身が足りないため読み込めません。この道具の「ファイルに書き出す」で保存したファイルを選んでください。'; return; }
+        if (!s || typeof s !== 'object' || Array.isArray(s)) { msg.textContent = 'ファイルの内容が不足しているため読み込めません。このツールの「ファイルに書き出す」で保存したファイルを選んでください。'; return; }
         if (!root.confirm('ファイルの設定で、今の設定を置き換えます。よろしいですか？')) return;
         var clean = {};
         ['diff', 'json', 'csv', 'kana'].forEach(function (k) { if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])) clean[k] = s[k]; });

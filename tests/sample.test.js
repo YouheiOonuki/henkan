@@ -1,4 +1,4 @@
-// 「見本を入れる」（ROADMAP 7.241・Q-424）: 4 つの画面（diff・json・csv・zenkaku）と 1 ファイル版。
+// 「サンプルを入力」（ROADMAP 7.241・Q-424）: 4 つの画面（diff・json・csv・zenkaku）と 1 ファイル版。
 // 見本の字は constants.js の SAMPLES の 1 か所。欄が空のときだけ押せ、押すと今の動き（input → 結果）で結果が出る。見本は保存しない。
 // 画面を開いて押すテストは Playwright（Chromium）が無い環境（GitHub Actions）では飛ばす:
 //   NODE_PATH=<playwright を入れた node_modules> node --test tests/sample.test.js
@@ -36,13 +36,13 @@ test('見本の字は constants.js の 1 か所（行に書いた文のまま）
 test('各画面: ボタンは入力の欄のすぐ下に 1 つ、constants.js を app より先に読む。pdf には足さない', () => {
   for (const [t, c] of Object.entries(PAGES)) {
     const h = read(t + '/index.html');
-    assert.equal(h.split('>見本を入れる</button>').length - 1, 1, t);
+    assert.equal(h.split('>サンプルを入力</button>').length - 1, 1, t);
     const last = h.lastIndexOf('<textarea id="' + c.inputs[c.inputs.length - 1] + '"');
     const btn = h.indexOf('id="' + c.btn + '"');
     assert.ok(last > 0 && btn > last && btn < h.indexOf('result-card'), t + ' のボタンの位置');
     assert.ok(h.indexOf('<script src="../constants.js"></script>') < h.indexOf('<script src="../app/common.js"></script>'), t);
   }
-  assert.ok(!read('pdf/index.html').includes('見本を入れる'));
+  assert.ok(!read('pdf/index.html').includes('サンプルを入力'));
 });
 
 test('見本の結果（Worker と同じ処理）: csv 3 行 3 列で 3 行目の品名に「,」、json は鍵 3 つ、zenkaku は既定の変換、diff は違う行 1', () => {
@@ -96,7 +96,7 @@ async function check(page, t, c) {
   assert.equal(await btn.isDisabled(), true);
 }
 
-test('画面を開く → 見本を入れる → 結果（4 画面と 1 ファイル版の 4 タブ）', { skip: hasPw ? false : 'playwright が無い', timeout: 120000 }, async () => {
+test('画面を開く → サンプルを入力 → 結果（4 画面と 1 ファイル版の 4 タブ）', { skip: hasPw ? false : 'playwright が無い', timeout: 120000 }, async () => {
   const { chromium } = require('playwright');
   const b = await chromium.launch();
   try {

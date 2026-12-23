@@ -54,7 +54,7 @@
     <form id="p-form" autocomplete="off" onsubmit="return false">
       <fieldset class="card req">
         <legend>PDF ファイル</legend>
-        <div class="seg p-mode" role="radiogroup" aria-label="すること">
+        <div class="seg p-mode" role="radiogroup" aria-label="操作">
           <label><input type="radio" name="p-mode" value="merge" checked> 結合</label>
           <label><input type="radio" name="p-mode" value="split"> 分割</label>
           <label><input type="radio" name="p-mode" value="pages"> 回転・ページ整理</label>
@@ -93,8 +93,8 @@
         <div id="p-pages" hidden>
           <div class="p-tools" role="toolbar" aria-label="選んだページの操作">
             <button type="button" class="btn" data-act="all">すべて選ぶ</button>
-            <button type="button" class="btn" data-act="left" aria-label="選んだページを左に 90° 回す">↺ 左に 90°</button>
-            <button type="button" class="btn" data-act="right" aria-label="選んだページを右に 90° 回す">↻ 右に 90°</button>
+            <button type="button" class="btn" data-act="left" aria-label="選んだページを左に 90° 回転">↺ 左に 90°</button>
+            <button type="button" class="btn" data-act="right" aria-label="選んだページを右に 90° 回転">↻ 右に 90°</button>
             <button type="button" class="btn" data-act="del">削除／戻す</button>
             <button type="button" class="btn" data-act="back" aria-label="選んだページを 1 つ前へ">◀ 前へ</button>
             <button type="button" class="btn" data-act="fwd" aria-label="選んだページを 1 つ後ろへ">後ろへ ▶</button>
@@ -132,7 +132,7 @@
 
     <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
     <details class="about-tool card opt no-print" id="about-tool">
-      <summary>この道具について（使い方・しくみ・注意）</summary>
+      <summary>使い方・しくみ・注意</summary>
       <h3>できること</h3>
       <p>PDF の結合、分割、回転とページ整理をします。結合はファイルの順に、ページ整理はページの順に並べ替えます。</p>
       <h3>使い方の要点</h3>

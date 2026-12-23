@@ -210,7 +210,7 @@
       sub.textContent = ok.length > 1 ? ok.map(function (f, k) { return letter(k); }).join('・') + ' の ' + ok.length + ' ファイルを、この順で 1 つにします' + (edits ? '（' + edits + 'も入ります）' : '') : 'ファイルを 2 つ以上入れると、つなげて 1 つにします。';
     } else {
       big.textContent = pl.list[0].pages + ' ページ';
-      sub.textContent = edits || '変更はまだありません。ページを選んで回す・消す・動かす。';
+      sub.textContent = edits || '変更はまだありません。ページを選んで回転・削除・移動。';
     }
     go.disabled = busy;
     $('p-opt-state').textContent = ($('p-keep').checked ? '文書情報を残す' : '文書情報は残さない') + ($('p-name').value.trim() ? '・名前 ' + $('p-name').value.trim() : '');

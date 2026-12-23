@@ -96,7 +96,7 @@
   function previewTable(rows, header) {
     if (!rows || !rows.length) return '';
     var head = header ? rows[0] : null, body = header ? rows.slice(1) : rows;
-    var h = '<p class="small">表の見本（先頭 ' + Math.min(body.length, 50) + ' 行）</p><div class="preview"><table>';
+    var h = '<p class="small">表のプレビュー（先頭 ' + Math.min(body.length, 50) + ' 行）</p><div class="preview"><table>';
     if (head) h += '<thead><tr><th class="rn"></th>' + head.map(function (c) { return '<th>' + H.esc(c) + '</th>'; }).join('') + '</tr></thead>';
     h += '<tbody>' + body.slice(0, 50).map(function (r, i) { return '<tr><td class="rn">' + (i + 1) + '</td>' + r.map(function (c) { return '<td>' + H.esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     return h;
