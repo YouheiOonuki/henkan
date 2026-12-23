@@ -41,22 +41,33 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./skin-v3.css">
 </head>
 <body data-root="./">
 
-  <header class="app-header">
-    <h1>テキスト変換</h1>
-    <p class="subtitle">差分・JSON・CSV・全角半角・PDF。入力は外部に送信しません。</p>
+  <header class="v3-head">
+    <a class="v3-logo" href="../">yorozu-craft</a>
+    <div class="yt-search" role="search" data-base="/" data-lazy>
+      <label for="yt-q" class="visually-hidden">何に困っていますか</label>
+      <div class="yt-row"><input id="yt-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="yt-q-list" autocomplete="off" enterkeyhint="go" placeholder="親の医療費が高い、年末調整"><button type="button" class="yt-go">探す</button></div>
+      <ul id="yt-q-list" role="listbox" aria-label="道具の候補" hidden></ul>
+      <p class="yt-status visually-hidden" aria-live="polite"></p>
+      <p class="yt-empty" hidden>見つかりません。<a href="/all/">すべての道具を見る</a></p>
+    </div>
   </header>
 
-  <main class="app-main">
-    <ul class="tool-list">
-      <li><a href="./diff/"><strong>テキスト差分（比較）</strong><span>2 つの文章の違いを行と文字で色分け。全角半角・空白を無視して比べる</span></a></li>
-      <li><a href="./json/"><strong>JSON 整形・検証</strong><span>誤りの行と列を日本語で。大きな整数も丸めない。配列は CSV に</span></a></li>
-      <li><a href="./csv/"><strong>CSV 整形・変換</strong><span>区切りを自動で見分けて表に。JSON にする、Excel 用に BOM 付きで保存</span></a></li>
-      <li><a href="./zenkaku/"><strong>全角・半角・かな変換</strong><span>ｶﾞ→ガも 1 文字に。ひらがな⇔カタカナ、空白と改行の整理</span></a></li>
-      <li><a href="./pdf/"><strong>PDF 結合・分割・回転</strong><span>ファイルをアップロードせずに結合・分割・90° 回転。ページの削除と並べ替えも</span></a></li>
-    </ul>
+  <main class="v3-read">
+    <h1>テキスト変換</h1>
+    <p class="card">差分・JSON・CSV・全角半角・PDF。入力は外部に送信しません。</p>
+    <section class="card">
+      <ul class="calc-list">
+        <li><a href="./diff/"><span class="name">テキスト差分（比較）</span><span class="desc">2 つの文章の違いを行と文字で色分け。全角半角・空白を無視して比べる</span></a></li>
+        <li><a href="./json/"><span class="name">JSON 整形・検証</span><span class="desc">誤りの行と列を日本語で。大きな整数も丸めない。配列は CSV に</span></a></li>
+        <li><a href="./csv/"><span class="name">CSV 整形・変換</span><span class="desc">区切りを自動で見分けて表に。JSON にする、Excel 用に BOM 付きで保存</span></a></li>
+        <li><a href="./zenkaku/"><span class="name">全角・半角・かな変換</span><span class="desc">ｶﾞ→ガも 1 文字に。ひらがな⇔カタカナ、空白と改行の整理</span></a></li>
+        <li><a href="./pdf/"><span class="name">PDF 結合・分割・回転</span><span class="desc">ファイルをアップロードせずに結合・分割・90° 回転。ページの削除と並べ替えも</span></a></li>
+      </ul>
+    </section>
 
     <section class="card content" aria-labelledby="h-offline">
       <h2 id="h-offline">通信しない 1 ファイル版</h2>
@@ -76,7 +87,7 @@
     <p class="small"><a href="./guide.html">データの出典・ライセンス・更新履歴</a></p>
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="フッターナビゲーション">
       <ul>
         <li><a href="../">yorozu-craft トップ</a></li>
@@ -95,6 +106,7 @@
       addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
     }
   </script>
+  <script src="./screen-v3.js"></script>
   <!-- Cloudflare Web Analytics（Cookie を使わないアクセス解析） --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b79bf821e1fd4b6683866d493b1de426"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

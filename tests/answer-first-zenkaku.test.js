@@ -1,5 +1,5 @@
 'use strict';
-// 型 A: <main> の最初の段落は答えの文。今の最初の段落（「▶ …」のリンク）は字を変えずにその後ろ。
+// 型 A: <main> の最初の段落は答えの文。今の最初の段落（「…」のリンク）は字を変えずにその後ろ。
 // 足した回: yorozu-plans D992・Q-1200
 // title・description・h1 は変えない（このテストは見ない。字は行のまま）
 const test = require('node:test');
@@ -16,7 +16,7 @@ const firstP = html => {
 const PAGES = [
   ["zenkaku/guide.html",
     "文章を貼ると、既定では英数字を半角に、カナを全角にそろえます。半角カナの濁点は前の字と 1 文字に合わせます（ｶﾞ→ガ、ﾊﾟ→パ、ｳﾞ→ヴ）。「変換のしかた」で、ひらがなとカタカナの入れ替えも選べます。",
-    "▶ 全角・半角・かな を使う"],
+    "全角・半角・かな を使う"],
 ];
 
 for (const [file, answer, link] of PAGES) {
