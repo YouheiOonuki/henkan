@@ -74,7 +74,7 @@
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '変換できませんでした（' + last.fail + '）。'; return; }
     var input = ex.view().texts[0], same = last.text === input;
-    el.big.textContent = last.changed ? H.num(last.changed) + ' か所を変換' : same ? '変える字はありませんでした' : '空白・改行を整理しました';
+    el.big.textContent = last.changed ? H.num(last.changed) + ' か所を変換' : same ? '変換する文字はありませんでした' : '空白・改行を整理しました';
     var sub = [];
     var keys = Object.keys(last.pairs);
     if (keys.indexOf('NFKC 正規化') >= 0) sub.push('NFKC で変わった字があります');

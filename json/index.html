@@ -55,9 +55,9 @@
       <fieldset class="card req">
         <legend>JSON</legend>
         <div class="field">
-          <div class="label-row"><label for="j-in">整える・確かめる JSON</label><button type="button" class="btn" id="j-file">ファイルを開く</button></div>
+          <div class="label-row"><label for="j-in">入力（JSON）</label><button type="button" class="btn" id="j-file">ファイルを開く</button></div>
           <textarea id="j-in" class="io" rows="9" spellcheck="false" data-accept=".json,.txt,application/json,text/plain"></textarea>
-          <button type="button" class="btn sample-btn" id="j-sample">見本を入れる</button>
+          <button type="button" class="btn sample-btn" id="j-sample">サンプルを入力</button>
         </div>
       </fieldset>
 
@@ -72,7 +72,7 @@
         <div class="view-row">
           <span class="seg" role="group" aria-label="出力の形">
             <label><input type="radio" name="j-mode" value="pretty"> 整形</label>
-            <label><input type="radio" name="j-mode" value="min"> 1 行に詰める</label>
+            <label><input type="radio" name="j-mode" value="min"> 1 行に圧縮</label>
             <label><input type="radio" name="j-mode" value="csv"> CSV にする</label>
           </span>
         </div>
@@ -117,7 +117,7 @@
       <div class="btn-row">
         <button type="button" class="btn backup-export">ファイルに書き出す</button>
         <button type="button" class="btn backup-import">ファイルから読み込む</button>
-        <button type="button" class="btn" data-reset-storage="henkan_">保存した内容をすべて消す（初期状態に戻す）</button>
+        <button type="button" class="btn" data-reset-storage="henkan_">保存したデータをすべて削除（初期状態に戻す）</button>
       </div>
       <input type="file" accept=".json,application/json" hidden>
       <p class="small backup-msg" aria-live="polite"></p>
@@ -125,13 +125,13 @@
 
     <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
     <details class="about-tool card opt no-print" id="about-tool">
-      <summary>この道具について（使い方・しくみ・注意）</summary>
+      <summary>使い方・しくみ・注意</summary>
       <h3>できること</h3>
-      <p>JSON を貼ると、正しければ整えた形を、誤りがあれば行・列と日本語の理由を出します。1 行に詰める形や、CSV にする形にも変えられます。</p>
+      <p>JSON を貼ると、正しければ整えた形を、誤りがあれば行・列と日本語の理由を出します。1 行に圧縮した形や、CSV にする形にも変えられます。</p>
       <h3>使い方の要点</h3>
       <ul>
       <li>JSON を貼ります。ファイルを開く・ドロップもできます。</li>
-      <li>出力の形（整形・1 行に詰める・CSV にする）を選びます。名前の並べ替えもできます。</li>
+      <li>出力の形（整形・1 行に圧縮・CSV にする）を選びます。名前の並べ替えもできます。</li>
       <li>誤りがあるときは、「入力欄のその位置へ」を押すと、誤りの字が選ばれます。コピーするか、ファイルに保存します。</li>
       </ul>
       <h3>しくみ</h3>

@@ -294,7 +294,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
             <textarea id="d-b" class="io" rows="7" spellcheck="false"></textarea>
           </div>
         </div>
-        <button type="button" class="btn sample-btn" id="d-sample">見本を入れる</button>
+        <button type="button" class="btn sample-btn" id="d-sample">サンプルを入力</button>
       </fieldset>
 
       <section class="card result-card" id="d-result" tabindex="-1" aria-labelledby="d-h-result">
@@ -342,9 +342,9 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
       <fieldset class="card req">
         <legend>JSON</legend>
         <div class="field">
-          <div class="label-row"><label for="j-in">整える・確かめる JSON</label><button type="button" class="btn" id="j-file">ファイルを開く</button></div>
+          <div class="label-row"><label for="j-in">入力（JSON）</label><button type="button" class="btn" id="j-file">ファイルを開く</button></div>
           <textarea id="j-in" class="io" rows="9" spellcheck="false" data-accept=".json,.txt,application/json,text/plain"></textarea>
-          <button type="button" class="btn sample-btn" id="j-sample">見本を入れる</button>
+          <button type="button" class="btn sample-btn" id="j-sample">サンプルを入力</button>
         </div>
       </fieldset>
 
@@ -359,7 +359,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
         <div class="view-row">
           <span class="seg" role="group" aria-label="出力の形">
             <label><input type="radio" name="j-mode" value="pretty"> 整形</label>
-            <label><input type="radio" name="j-mode" value="min"> 1 行に詰める</label>
+            <label><input type="radio" name="j-mode" value="min"> 1 行に圧縮</label>
             <label><input type="radio" name="j-mode" value="csv"> CSV にする</label>
           </span>
         </div>
@@ -402,9 +402,9 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
       <fieldset class="card req">
         <legend>CSV</legend>
         <div class="field">
-          <div class="label-row"><label for="c-in">整える・変換する CSV</label><button type="button" class="btn" id="c-file">ファイルを開く</button></div>
+          <div class="label-row"><label for="c-in">入力（CSV）</label><button type="button" class="btn" id="c-file">ファイルを開く</button></div>
           <textarea id="c-in" class="io" rows="9" spellcheck="false" data-accept=".csv,.tsv,.txt,text/csv,text/plain"></textarea>
-          <button type="button" class="btn sample-btn" id="c-sample">見本を入れる</button>
+          <button type="button" class="btn sample-btn" id="c-sample">サンプルを入力</button>
         </div>
       </fieldset>
 
@@ -485,7 +485,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
         <div class="field">
           <div class="label-row"><label for="k-in">文章</label><button type="button" class="btn" id="k-file">ファイルを開く</button></div>
           <textarea id="k-in" class="io" rows="7" spellcheck="false"></textarea>
-          <button type="button" class="btn sample-btn" id="k-sample">見本を入れる</button>
+          <button type="button" class="btn sample-btn" id="k-sample">サンプルを入力</button>
         </div>
         <div class="field">
           <label for="k-preset">変換のしかた</label>
@@ -517,7 +517,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
         </div>
         <p class="small" id="k-msg" aria-live="polite"></p>
         <details class="rels" id="k-pairs-box" hidden>
-          <summary>変えた字の内訳</summary>
+          <summary>変換した文字の内訳</summary>
           <ul class="pairs" id="k-pairs"></ul>
         </details>
       </section>
@@ -534,11 +534,11 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
           </div>
           <fieldset class="plain">
             <legend>空白・改行の整理</legend>
-            <label class="inline-check"><input type="checkbox" id="k-trimend"> 行末の空白を消す</label>
+            <label class="inline-check"><input type="checkbox" id="k-trimend"> 行末の空白を削除</label>
             <label class="inline-check"><input type="checkbox" id="k-collapse"> 続いた空白を 1 つにする</label>
-            <label class="inline-check"><input type="checkbox" id="k-edges"> 先頭と末尾の空行を消す</label>
+            <label class="inline-check"><input type="checkbox" id="k-edges"> 先頭と末尾の空行を削除</label>
             <div class="select-row">
-              <div class="field"><label for="k-blank">空行</label><select id="k-blank"><option value="keep">そのまま</option><option value="one">続いた空行を 1 行に</option><option value="none">すべて消す</option></select></div>
+              <div class="field"><label for="k-blank">空行</label><select id="k-blank"><option value="keep">そのまま</option><option value="one">続いた空行を 1 行に</option><option value="none">すべて削除</option></select></div>
               <div class="field"><label for="k-eol">改行コード</label><select id="k-eol"><option value="keep">そのまま</option><option value="lf">LF</option><option value="crlf">CRLF</option></select></div>
             </div>
           </fieldset>
@@ -554,7 +554,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
   <div class="btn-row">
     <button type="button" class="btn backup-export">ファイルに書き出す</button>
     <button type="button" class="btn backup-import">ファイルから読み込む</button>
-    <button type="button" class="btn" data-reset-storage="henkan_">保存した内容をすべて消す（初期状態に戻す）</button>
+    <button type="button" class="btn" data-reset-storage="henkan_">保存したデータをすべて削除（初期状態に戻す）</button>
   </div>
   <input type="file" accept=".json,application/json" hidden>
   <p class="small backup-msg" aria-live="polite"></p>
@@ -1234,7 +1234,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
   function decodeString(raw) { return JSON.parse(raw); }
 
   /**
-   * 整形する。indent は 0（1 行に詰める）・2・4・'\t'。sortKeys なら名前の順（UTF-16 の符号の順）に並べる。
+   * 整形する。indent は 0（1 行に圧縮）・2・4・'\t'。sortKeys なら名前の順（UTF-16 の符号の順）に並べる。
    * 数と文字列は書いてあったとおりに出す
    */
   function format(node, o) {
@@ -1582,7 +1582,7 @@ self.onmessage = function (e) {
 
 </script>
 <script>
-// ---- constants.js の SAMPLES（見本を入れる・欄が空のときの例） ----
+// ---- constants.js の SAMPLES（サンプルを入力・欄が空のときの例） ----
 window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"みかん, 小\",10,45","json":"{\"name\":\"りんご\",\"count\":3,\"tags\":[\"果物\",\"赤\"]}","jsonOpen":"{\n  \"name\": \"りんご\",\n  \"tags\": [\"果物\", \"赤\",]\n}","zenkaku":"ＡＢＣ１２３　ｶﾀｶﾅ","diff":["りんご\nみかん\nぶどう","りんご\nなし\nぶどう"]} };
 // ---- lib/kana.js ----
 // ===========================
@@ -2256,7 +2256,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   function decodeString(raw) { return JSON.parse(raw); }
 
   /**
-   * 整形する。indent は 0（1 行に詰める）・2・4・'\t'。sortKeys なら名前の順（UTF-16 の符号の順）に並べる。
+   * 整形する。indent は 0（1 行に圧縮）・2・4・'\t'。sortKeys なら名前の順（UTF-16 の符号の順）に並べる。
    * 数と文字列は書いてあったとおりに出す
    */
   function format(node, o) {
@@ -2582,7 +2582,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
 
 // ---- reset-storage.js ----
 // ===========================
-// 保存した内容をすべて消す（初期状態に戻す）— yorozu-craft の全ツール共通（yorozu-plans ROADMAP K123）
+// 保存したデータをすべて削除（初期状態に戻す）— yorozu-craft の全ツール共通（yorozu-plans ROADMAP K123）
 // <button type="button" data-reset-storage="<リポジトリ名>_"> を押すと、確認を 1 回出してから、
 // その接頭辞で始まる localStorage のキー（と data-reset-legacy に並べた接頭辞なしの旧キー）だけを消し、
 // ページを読み直して初期状態に戻す。全ツールが同じオリジン（yorozu-craft.com）なので、ほかのツールのキーは消さない。
@@ -2624,7 +2624,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   root.ResetStorage = api;
 
   var MSG = {
-    ja: 'このツールがこの端末に保存した内容（入力・履歴・設定）をすべて消して、初期状態に戻します。消した内容は元に戻せません。よろしいですか？',
+    ja: 'このツールがこの端末に保存したデータ（入力・履歴・設定）をすべて削除して、初期状態に戻します。削除したデータは元に戻せません。よろしいですか？',
     en: 'Delete everything this tool has saved in this browser (inputs, history, settings) and reset it to the initial state? This cannot be undone.',
   };
 
@@ -2803,7 +2803,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     });
   }
 
-  /** 「見本を入れる」: 欄がどれも空のときだけ押せる（入っている字を置き換えない）。押すと見本を入れ、input を起こして今の動きで結果を出す。見本は保存しない */
+  /** 「サンプルを入力」: 欄がどれも空のときだけ押せる（入っている字を置き換えない）。押すと見本を入れ、input を起こして今の動きで結果を出す。見本は保存しない */
   function sample(button, textareas, texts) {
     if (!button) return;
     function refresh() { button.disabled = textareas.some(function (t) { return val(t) !== ''; }); }
@@ -2878,9 +2878,9 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
         var o = null;
         try { o = JSON.parse(text); } catch (e) { o = null; }
         if (!o || typeof o !== 'object' || o.tool !== TOOL) { msg.textContent = o && typeof o.tool === 'string' ? 'ほかのツール（' + String(o.tool).slice(0, 40) + '）のファイルです。' : 'ファイルを読み取れませんでした。このツールの「ファイルに書き出す」で作った .json ファイルを選んでください。'; return; }
-        if (o.version !== BACKUP_VERSION) { msg.textContent = 'ファイルの形式が正しくないため読み込めません。この道具の「ファイルに書き出す」で保存したファイルを選んでください。'; return; }
+        if (o.version !== BACKUP_VERSION) { msg.textContent = 'ファイルの形式が正しくないため読み込めません。このツールの「ファイルに書き出す」で保存したファイルを選んでください。'; return; }
         var s = o.data && o.data.settings;
-        if (!s || typeof s !== 'object' || Array.isArray(s)) { msg.textContent = 'ファイルの中身が足りないため読み込めません。この道具の「ファイルに書き出す」で保存したファイルを選んでください。'; return; }
+        if (!s || typeof s !== 'object' || Array.isArray(s)) { msg.textContent = 'ファイルの内容が不足しているため読み込めません。このツールの「ファイルに書き出す」で保存したファイルを選んでください。'; return; }
         if (!root.confirm('ファイルの設定で、今の設定を置き換えます。よろしいですか？')) return;
         var clean = {};
         ['diff', 'json', 'csv', 'kana'].forEach(function (k) { if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])) clean[k] = s[k]; });
@@ -3144,7 +3144,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   function previewTable(rows, header) {
     if (!rows || !rows.length) return '';
     var head = header ? rows[0] : null, body = header ? rows.slice(1) : rows;
-    var h = '<p class="small">表の見本（先頭 ' + Math.min(body.length, 50) + ' 行）</p><div class="preview"><table>';
+    var h = '<p class="small">表のプレビュー（先頭 ' + Math.min(body.length, 50) + ' 行）</p><div class="preview"><table>';
     if (head) h += '<thead><tr><th class="rn"></th>' + head.map(function (c) { return '<th>' + H.esc(c) + '</th>'; }).join('') + '</tr></thead>';
     h += '<tbody>' + body.slice(0, 50).map(function (r, i) { return '<tr><td class="rn">' + (i + 1) + '</td>' + r.map(function (c) { return '<td>' + H.esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     return h;
@@ -3249,7 +3249,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   function previewTable(rows, width) {
     if (!rows.length) return '';
     var n = Math.min(rows.length, 100);
-    var h = '<p class="small">表の見本（先頭 ' + n + ' 行。セルの中の改行はそのまま）</p><div class="preview"><table><tbody>';
+    var h = '<p class="small">表のプレビュー（先頭 ' + n + ' 行。セルの中の改行はそのまま）</p><div class="preview"><table><tbody>';
     for (var i = 0; i < n; i++) {
       var r = rows[i], cells = '';
       for (var k = 0; k < width; k++) cells += '<td>' + (k < r.length ? H.esc(r[k]) : '') + '</td>';
@@ -3358,7 +3358,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '変換できませんでした（' + last.fail + '）。'; return; }
     var input = ex.view().texts[0], same = last.text === input;
-    el.big.textContent = last.changed ? H.num(last.changed) + ' か所を変換' : same ? '変える字はありませんでした' : '空白・改行を整理しました';
+    el.big.textContent = last.changed ? H.num(last.changed) + ' か所を変換' : same ? '変換する文字はありませんでした' : '空白・改行を整理しました';
     var sub = [];
     var keys = Object.keys(last.pairs);
     if (keys.indexOf('NFKC 正規化') >= 0) sub.push('NFKC で変わった字があります');

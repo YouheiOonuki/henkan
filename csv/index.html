@@ -55,9 +55,9 @@
       <fieldset class="card req">
         <legend>CSV</legend>
         <div class="field">
-          <div class="label-row"><label for="c-in">整える・変換する CSV</label><button type="button" class="btn" id="c-file">ファイルを開く</button></div>
+          <div class="label-row"><label for="c-in">入力（CSV）</label><button type="button" class="btn" id="c-file">ファイルを開く</button></div>
           <textarea id="c-in" class="io" rows="9" spellcheck="false" data-accept=".csv,.tsv,.txt,text/csv,text/plain"></textarea>
-          <button type="button" class="btn sample-btn" id="c-sample">見本を入れる</button>
+          <button type="button" class="btn sample-btn" id="c-sample">サンプルを入力</button>
         </div>
       </fieldset>
 
@@ -138,7 +138,7 @@
       <div class="btn-row">
         <button type="button" class="btn backup-export">ファイルに書き出す</button>
         <button type="button" class="btn backup-import">ファイルから読み込む</button>
-        <button type="button" class="btn" data-reset-storage="henkan_">保存した内容をすべて消す（初期状態に戻す）</button>
+        <button type="button" class="btn" data-reset-storage="henkan_">保存したデータをすべて削除（初期状態に戻す）</button>
       </div>
       <input type="file" accept=".json,application/json" hidden>
       <p class="small backup-msg" aria-live="polite"></p>
@@ -146,9 +146,9 @@
 
     <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
     <details class="about-tool card opt no-print" id="about-tool">
-      <summary>この道具について（使い方・しくみ・注意）</summary>
+      <summary>使い方・しくみ・注意</summary>
       <h3>できること</h3>
-      <p>CSV を貼ると、区切りを自動で見分けて、表の見本と行・列の数を出します。RFC 4180 の形に整える、JSON にする、の 2 通りの出力ができます。</p>
+      <p>CSV を貼ると、区切りを自動で見分けて、表のプレビューと行・列の数を出します。RFC 4180 の形に整える、JSON にする、の 2 通りの出力ができます。</p>
       <h3>使い方の要点</h3>
       <ul>
       <li>CSV を貼ります。ファイルを開く・ドロップもできます。Shift_JIS も読めます。</li>

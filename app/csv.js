@@ -64,7 +64,7 @@
   function previewTable(rows, width) {
     if (!rows.length) return '';
     var n = Math.min(rows.length, 100);
-    var h = '<p class="small">表の見本（先頭 ' + n + ' 行。セルの中の改行はそのまま）</p><div class="preview"><table><tbody>';
+    var h = '<p class="small">表のプレビュー（先頭 ' + n + ' 行。セルの中の改行はそのまま）</p><div class="preview"><table><tbody>';
     for (var i = 0; i < n; i++) {
       var r = rows[i], cells = '';
       for (var k = 0; k < width; k++) cells += '<td>' + (k < r.length ? H.esc(r[k]) : '') + '</td>';

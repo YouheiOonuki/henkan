@@ -34,7 +34,7 @@ export function build() {
   });
   const worker = LIBS.concat(['lib/worker.js']).map((p) => `// ---- ${p} ----\n` + read(p)).join('\n');
   const samples = createRequire(import.meta.url)('./constants.js').SAMPLES;
-  const code = `// ---- constants.js の SAMPLES（見本を入れる・欄が空のときの例） ----\nwindow.Constants = { SAMPLES: ${JSON.stringify(samples)} };\n` + LIBS.concat(APPS).map((p) => `// ---- ${p} ----\n` + read(p)).join('\n');
+  const code = `// ---- constants.js の SAMPLES（サンプルを入力・欄が空のときの例） ----\nwindow.Constants = { SAMPLES: ${JSON.stringify(samples)} };\n` + LIBS.concat(APPS).map((p) => `// ---- ${p} ----\n` + read(p)).join('\n');
   const tabs = `
 // ---- タブ（1 ファイル版だけ）。選んだタブは # に入れる（保存しない） ----
 (function () {
@@ -91,7 +91,7 @@ ${blocks.join('\n')}
   <div class="btn-row">
     <button type="button" class="btn backup-export">ファイルに書き出す</button>
     <button type="button" class="btn backup-import">ファイルから読み込む</button>
-    <button type="button" class="btn" data-reset-storage="henkan_">保存した内容をすべて消す（初期状態に戻す）</button>
+    <button type="button" class="btn" data-reset-storage="henkan_">保存したデータをすべて削除（初期状態に戻す）</button>
   </div>
   <input type="file" accept=".json,application/json" hidden>
   <p class="small backup-msg" aria-live="polite"></p>

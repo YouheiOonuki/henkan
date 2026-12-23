@@ -11,11 +11,11 @@ yorozu-craft のツールの1つです（共通ルールは [youheioonuki.github
 |-----|------|-----------|
 | `/henkan/` | 入口（4 つへのリンク・1 ファイル版のダウンロード） | あり |
 | `/henkan/diff/` | テキスト差分（行・文字、左右／1 列、空白・大小・全角半角を無視、unified 形式でコピー） | あり |
-| `/henkan/json/` | JSON 整形・検証（誤りの行・列と理由を日本語で、1 行に詰める、名前の並べ替え、CSV に） | あり |
-| `/henkan/csv/` | CSV 整形・変換（区切りの自動判定、表の見本、RFC 4180 の形に整える、JSON に、BOM 付き保存、Shift_JIS 読み込み） | あり |
+| `/henkan/json/` | JSON 整形・検証（誤りの行・列と理由を日本語で、1 行に圧縮、名前の並べ替え、CSV に） | あり |
+| `/henkan/csv/` | CSV 整形・変換（区切りの自動判定、表のプレビュー、RFC 4180 の形に整える、JSON に、BOM 付き保存、Shift_JIS 読み込み） | あり |
 | `/henkan/zenkaku/` | 全角・半角・かな変換（英数・記号・空白・カナの全角半角、ひらがな⇔カタカナ、空白と改行の整理、NFKC は任意） | あり |
 | `/henkan/pdf/` | PDF 結合・分割・回転（ファイルの並べ替え、範囲・1 ページずつ・N ページずつの分割、ZIP にまとめて保存、90° 回転・ページの削除と並べ替え）。1 ファイル版には入れない | あり |
-| `*/guide.html` | 使い方・しくみ・よくある質問（`/henkan/guide.html` は出どころとライセンス） | あり |
+| `*/guide.html` | 使い方・しくみ・よくある質問（`/henkan/guide.html` は出典とライセンス） | あり |
 | `henkan.html` | 1 ファイル版（タブで 4 つ）。`noindex`・sitemap に載せない | **なし**（CSP で通信も禁止） |
 
 ## しくみ
@@ -74,7 +74,7 @@ yorozu-craft のツールの1つです（共通ルールは [youheioonuki.github
 - ひらがな⇔カタカナ: U+3041〜3096 ⇔ U+30A1〜30F6、ゝゞ ⇔ ヽヾ。ひらがな → カタカナは幅より先、カタカナ → ひらがなは幅より後にかける
 - NFKC だけにしない理由（UnicodeData.txt で確認）: ①→1・㈱→(株)・㌔→キロ なども変わる／単独の ﾞ（U+FF9E）は結合用の U+3099 になる、゛（U+309B）は U+0020 U+3099 になる／￥ は ¥（U+00A5）／半角にする向きが無い。NFKC は設定で任意にかけられる
 
-## データの出どころとライセンス
+## データの出典とライセンス
 
 外部のライブラリは PDF のページの pdf-lib だけ（ほかはすべて自前のコード）。規則のもとにした仕様（`constants.js` の `SOURCES`、`CHECKED = '2026-09-25'`、PDF の分は `CHECKED_PDF = '2026-10-01'`）:
 
@@ -102,7 +102,7 @@ Microsoft Excel は Microsoft の商標。このツールは Microsoft とは関
 
 ## 保存
 
-- `localStorage` のキーは `henkan_settings` だけ（4 つの道具の設定。貼った文章は保存しない）。各ページの「設定の保存・書き出し」に、書き出し・読み込み（`henkan-backup-YYYYMMDD.json`）と「保存した内容をすべて消す（初期状態に戻す）」（`data-reset-storage="henkan_"`、`reset-storage.js`。K123 の共通部品と同じもの）
+- `localStorage` のキーは `henkan_settings` だけ（4 つの道具の設定。貼った文章は保存しない）。各ページの「設定の保存・書き出し」に、書き出し・読み込み（`henkan-backup-YYYYMMDD.json`）と「保存したデータをすべて削除（初期状態に戻す）」（`data-reset-storage="henkan_"`、`reset-storage.js`。K123 の共通部品と同じもの）
 - PDF のページ（`/henkan/pdf/`）は何も保存しない。選んだ PDF はページを閉じると消える
 - オフライン対応: `sw.js`（キャッシュ名 `henkan-v2`、`./` 配下だけ）。pdf-lib は先に取らず、最初に使ったときにキャッシュする
 - 4 つの道具は、入力の欄が空の間、見本（`constants.js` の `SAMPLES`。json は誤りのある `jsonOpen`）の結果を「例」の印つきで見せる（`app/common.js` の `example`）。例は欄の placeholder と結果の枠にだけ出し、欄の値・保存・コピーに入れない（テスト: `tests/example-open.test.js`）
@@ -117,7 +117,7 @@ node --test tests/*.test.js
 - `build.mjs` は `diff/ json/ csv/ zenkaku/` の `index.html` から `<!-- TOOL-BEGIN … -->`〜`<!-- TOOL-END -->` を取り出し、`style.css`・`lib/*.js`・`app/*.js`・`reset-storage.js` を埋め込む。Worker は `lib/*.js` と `lib/worker.js` をつなげた `<script type="text/plain">` を Blob にする。CSP `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'`
 - ツールのブロックの中に相対リンクを書かない（1 ファイル版で切れる。ビルドが止まる）
 - **`lib/`・`app/`・`style.css`・ツールのページを直したら `node build.mjs` して `henkan.html` も一緒にコミットする**（`tests/site.test.js` が一致を確かめる）。サイズが ±15KB 変わったら `index.html` の「約 ○KB」も直す
-- テスト: 差分（乱数 2000 組で最短＝最長共通部分列の長さと一致・B に戻せる、GNU diff -u との一致、端の場合、無視の選択、6 万行 3 秒以内、全部違う 2 万行、近似で止まる）、JSON（JSON.parse と同じ受け入れ・拒否、誤りの行・列、数の保持、整形、表）、CSV（RFC 4180 の例、崩れた CSV、区切りの判定、往復 500 表、JSON、Shift_JIS）、全角半角（濁点、往復、対応表の外、ひらがな、整理、NFKC）、サイト（1 ファイル版の一致・通信なし、ページのリンク、sitemap・sw.js）、消すボタン、見本を入れる（見本の結果。4 画面と 1 ファイル版で押す分は Playwright があるときだけ）、PDF（範囲の書き方、結合の順、分割、回転〔受け継いだ Rotate も〕、文書情報を残さない、しおり・フォーム、暗号化・壊れた PDF、ZIP、pdf-lib のハッシュ、1 ファイル版に pdf-lib が無いこと、遅延読み込み）
+- テスト: 差分（乱数 2000 組で最短＝最長共通部分列の長さと一致・B に戻せる、GNU diff -u との一致、端の場合、無視の選択、6 万行 3 秒以内、全部違う 2 万行、近似で止まる）、JSON（JSON.parse と同じ受け入れ・拒否、誤りの行・列、数の保持、整形、表）、CSV（RFC 4180 の例、崩れた CSV、区切りの判定、往復 500 表、JSON、Shift_JIS）、全角半角（濁点、往復、対応表の外、ひらがな、整理、NFKC）、サイト（1 ファイル版の一致・通信なし、ページのリンク、sitemap・sw.js）、消すボタン、サンプルを入力（見本の結果。4 画面と 1 ファイル版で押す分は Playwright があるときだけ）、PDF（範囲の書き方、結合の順、分割、回転〔受け継いだ Rotate も〕、文書情報を残さない、しおり・フォーム、暗号化・壊れた PDF、ZIP、pdf-lib のハッシュ、1 ファイル版に pdf-lib が無いこと、遅延読み込み）
 
 ## 保守
 

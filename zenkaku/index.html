@@ -57,7 +57,7 @@
         <div class="field">
           <div class="label-row"><label for="k-in">文章</label><button type="button" class="btn" id="k-file">ファイルを開く</button></div>
           <textarea id="k-in" class="io" rows="7" spellcheck="false"></textarea>
-          <button type="button" class="btn sample-btn" id="k-sample">見本を入れる</button>
+          <button type="button" class="btn sample-btn" id="k-sample">サンプルを入力</button>
         </div>
         <div class="field">
           <label for="k-preset">変換のしかた</label>
@@ -89,7 +89,7 @@
         </div>
         <p class="small" id="k-msg" aria-live="polite"></p>
         <details class="rels" id="k-pairs-box" hidden>
-          <summary>変えた字の内訳</summary>
+          <summary>変換した文字の内訳</summary>
           <ul class="pairs" id="k-pairs"></ul>
         </details>
       </section>
@@ -106,11 +106,11 @@
           </div>
           <fieldset class="plain">
             <legend>空白・改行の整理</legend>
-            <label class="inline-check"><input type="checkbox" id="k-trimend"> 行末の空白を消す</label>
+            <label class="inline-check"><input type="checkbox" id="k-trimend"> 行末の空白を削除</label>
             <label class="inline-check"><input type="checkbox" id="k-collapse"> 続いた空白を 1 つにする</label>
-            <label class="inline-check"><input type="checkbox" id="k-edges"> 先頭と末尾の空行を消す</label>
+            <label class="inline-check"><input type="checkbox" id="k-edges"> 先頭と末尾の空行を削除</label>
             <div class="select-row">
-              <div class="field"><label for="k-blank">空行</label><select id="k-blank"><option value="keep">そのまま</option><option value="one">続いた空行を 1 行に</option><option value="none">すべて消す</option></select></div>
+              <div class="field"><label for="k-blank">空行</label><select id="k-blank"><option value="keep">そのまま</option><option value="one">続いた空行を 1 行に</option><option value="none">すべて削除</option></select></div>
               <div class="field"><label for="k-eol">改行コード</label><select id="k-eol"><option value="keep">そのまま</option><option value="lf">LF</option><option value="crlf">CRLF</option></select></div>
             </div>
           </fieldset>
@@ -127,7 +127,7 @@
       <div class="btn-row">
         <button type="button" class="btn backup-export">ファイルに書き出す</button>
         <button type="button" class="btn backup-import">ファイルから読み込む</button>
-        <button type="button" class="btn" data-reset-storage="henkan_">保存した内容をすべて消す（初期状態に戻す）</button>
+        <button type="button" class="btn" data-reset-storage="henkan_">保存したデータをすべて削除（初期状態に戻す）</button>
       </div>
       <input type="file" accept=".json,application/json" hidden>
       <p class="small backup-msg" aria-live="polite"></p>
@@ -135,14 +135,14 @@
 
     <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
     <details class="about-tool card opt no-print" id="about-tool">
-      <summary>この道具について（使い方・しくみ・注意）</summary>
+      <summary>使い方・しくみ・注意</summary>
       <h3>できること</h3>
       <p>文章の全角・半角、ひらがな・カタカナを変換します。英数字・記号・空白・カナの全角半角、空白と改行の整理ができます。</p>
       <h3>使い方の要点</h3>
       <ul>
       <li>文章を貼ります。ファイルを開く・ドロップもできます。</li>
       <li>「変換のしかた」を選びます。既定は、英数字を半角、カナを全角にします。ひらがな → カタカナ、カタカナ → ひらがなもあります。</li>
-      <li>結果と、変えた字の内訳を確かめて、コピーするか、ファイルに保存します。</li>
+      <li>結果と、変換した文字の内訳を確かめて、コピーするか、ファイルに保存します。</li>
       </ul>
       <h3>しくみ</h3>
       <p>1 対 1 で戻せる字だけを自前の対応表で変えます。半角カナの濁点は前の字と 1 文字に合わせます（ｶﾞ→ガ、ﾊﾟ→パ）。Unicode の NFKC だけで変換しないのは、①→1、㈱→(株)、㌔→キロのように、全角半角と関係ない字も変わるためです。NFKC もかけたいときは、くわしい設定で選べます。</p>
