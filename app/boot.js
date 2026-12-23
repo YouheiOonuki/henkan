@@ -3,6 +3,7 @@
 // ===========================
 (function () {
   'use strict';
+  document.documentElement.classList.remove('js-loading');   // 結果を描き終わった（v3 の頁の <head> が付けた印）
   window.Henkan.wireBackup(document.getElementById('file-box'));
   // 登録は ./sw.js（リポジトリの直下）だけ。scope: '/' を指定しない（README「ツールを追加するとき」13）。1 ファイル版では登録しない
   var root = document.body.getAttribute('data-root');
