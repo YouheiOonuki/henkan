@@ -60,7 +60,7 @@
 
   <!-- 面が画面の外にある間、上端に出す 1 行。押すとコピーする（SCREEN.md 1.1「v3 の頁」）。例の間は無い -->
   <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
-    <button type="button"><span id="fixbar-text"></span><b id="fixbar-do">コピーする</b></button>
+    <button type="button"><span id="fixbar-text"></span><b id="fixbar-do">差分をコピー</b></button>
   </div>
 
   <main class="v3-make v3-two">
@@ -75,7 +75,7 @@
           <p class="v3-made result-big" id="d-big">—</p>
           <p class="v3-by" id="d-sub"></p>
         </div>
-        <button type="button" class="btn-primary" id="d-copy">コピーする</button>
+        <button type="button" class="btn-primary" id="d-copy">差分をコピー（diff -u）</button>
       </section>
 
       <!-- 比べる 2 つ -->
@@ -107,7 +107,6 @@
             <label><input type="radio" name="d-view" value="unified"> 1 列</label>
           </span>
           <label class="inline-check" id="d-all-label"><input type="checkbox" id="d-all"> 同じ行もすべて出す</label>
-          <span class="small copy-form">コピーは unified 形式（diff -u）</span>
         </div>
         <ul class="notes" id="d-notes"></ul>
         <div id="d-out" class="diff-out"></div>
@@ -160,7 +159,7 @@
           <ul>
           <li>文章を貼ります。ファイルを開く・ドロップもできます。</li>
           <li>「比べ方」で単位（行・文字）と、同じとみなす違い（空白・英字の大文字小文字・全角半角）を選びます。</li>
-          <li>「コピーする」を押すと、diff -u と同じ形の文字になります。</li>
+          <li>「差分をコピー」を押すと、diff -u と同じ形の文字になります。</li>
           </ul>
           <h3>しくみ</h3>
           <p>違いがいちばん少なくなる分け方を、Myers の差分アルゴリズム（1986 年）で探します。GNU diff と同じ系統の方法です。「同じとみなす違い」を選んでも、表示は元の文字のままです。改行コード（CRLF・LF）と最後の行の改行の有無は比べず、違うときは違いの上に書きます。違いがとても多い大きな入力では、途中から速さを優先するため、最短でない分け方になることがあり、そのときも違いの上に書きます。</p>
