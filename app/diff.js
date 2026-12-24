@@ -6,10 +6,28 @@
   var form = document.getElementById('d-form');
   if (!form) return;
   var H = window.Henkan, $ = function (id) { return document.getElementById(id); };
-  var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), msg: $('d-msg'), viewRow: $('d-view-row'), actions: $('d-actions'), all: $('d-all') };
+  var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), notes: $('d-notes'), msg: $('d-msg'), all: $('d-all') };
   var S = H.settings('diff', { unit: 'line', space: false, caseless: false, width: false, view: '', all: false });
   var run = H.runner(), last = null, shownRows = 0, ROWS = 2000;
-  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [], update: update });
+  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [$('d-copy')], update: update });
+
+  // 上端の固定バー（ページの版だけ。面が画面の外にある間、違いの数とコピー）
+  var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'd-copy', jump: 'd-result', text: 'fixbar-text', onClick: copy }) : null;
+  // コピーの知らせは、違いの表の下と、押したボタンの字の両方に出す
+  var copied = {
+    set textContent(t) {
+      el.msg.textContent = t;
+      var label = t ? t.split('。')[0] : 'コピーする';
+      $('d-copy').textContent = label;
+      if (bar) $('fixbar-do').textContent = label;
+    },
+  };
+  // コピーできるのは、本人の字に違いがある時だけ
+  function canCopy() { return !!last && !last.example && !last.error && last.add + last.del > 0; }
+  function copy() {
+    if (!canCopy()) return;
+    run.run('unified', [H.val(el.a), H.val(el.b), opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, copied); }, function () {});
+  }
 
   function opts() { var s = S.get(); return { space: s.space, caseless: s.caseless, width: s.width }; }
   function view() { var v = S.get().view; return v || (window.innerWidth >= 760 ? 'split' : 'unified'); }
@@ -32,12 +50,12 @@
     leave();
     if (v.example) { last = ex.run(op, [a, b, opts()]); shownRows = ROWS; render(); return; }
     if (s.unit === 'char' && (a.length > 200000 || b.length > 200000)) {
-      last = { error: '文字単位で比べられるのは 1 つ 20 万字までです。長い文章は「比べ方」で行単位にしてください。' }; render(); return;
+      last = { error: '文字単位は 1つ 20万字までです', hint: '長い文章は「比べ方」で行単位にしてください。' }; render(); return;
     }
     el.sub.textContent = '比べています…（' + H.size(a.length + b.length) + '）';
     run.run(op, [a, b, opts()]).then(function (r) { if (ex.view().example) return; last = r; shownRows = ROWS; render(); }, function (e) {
       if (e && e.cancelled) return;
-      last = { error: '比べられませんでした（' + (e && e.message || e) + '）。' }; render();
+      last = { error: '比べられませんでした', hint: String(e && e.message || e) }; render();
     });
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.a).length + H.val(el.b).length); });
@@ -45,30 +63,32 @@
   function render() {
     applySettings();
     ex.mark(!!(last && last.example));
-    el.out.innerHTML = ''; el.msg.textContent = '';
-    el.viewRow.hidden = el.actions.hidden = true;
+    draw();
+    $('d-copy').disabled = !canCopy();
+    $('d-swap').disabled = ex.view().example;
+    el.big.setAttribute('data-len', el.big.textContent.length > 14 ? 'l' : el.big.textContent.length > 11 ? 'm' : 's');
+    if (bar) bar.set(canCopy() ? el.big.textContent : '');
+  }
+  function draw() {
+    el.out.innerHTML = ''; el.notes.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; return; }
-    if (last.error) { el.big.textContent = '—'; el.sub.textContent = last.error; return; }
-    var r = last, notes = [];
+    if (last.error) { el.big.textContent = '—'; el.sub.textContent = last.error; el.notes.innerHTML = '<li>' + H.esc(last.hint) + '</li>'; return; }
+    var r = last, notes = [], changed = r.add + r.del;
     if (r.mode === 'line') {
       var n = r.hunks.filter(function (h) { return h.t === 'ch'; }).length;
-      el.big.textContent = n ? H.num(n) + ' か所が違います' : '違いはありません';
-      el.sub.textContent = '削除 ' + H.num(r.del) + ' 行・追加 ' + H.num(r.add) + ' 行・同じ ' + H.num(r.same) + ' 行（A ' + H.num(r.linesA.length) + ' 行、B ' + H.num(r.linesB.length) + ' 行）';
+      el.big.textContent = n ? H.num(n) + 'か所が違います' : '違いはありません';
+      el.sub.textContent = '削除 ' + H.num(r.del) + '行・追加 ' + H.num(r.add) + '行・同じ ' + H.num(r.same) + '行';
       if (r.eolA !== r.eolB && r.eolA !== 'なし' && r.eolB !== 'なし') notes.push('改行コードが違います（A: ' + r.eolA + '、B: ' + r.eolB + '）。');
       if (r.finalEolA !== r.finalEolB && r.linesA.length && r.linesB.length) notes.push('最後の行の後ろの改行が、' + (r.finalEolA ? 'B' : 'A') + ' にはありません。');
-      if (n) el.out.innerHTML = r.hunks.length ? lineHtml(r) : '';
-      el.actions.hidden = !n || !!r.example; el.viewRow.hidden = !n;
-      $('d-copy-unified').hidden = false; $('d-all-label').hidden = false;
+      el.out.innerHTML = r.hunks.length ? lineHtml(r) : '';
     } else {
-      var changed = r.add + r.del;
-      el.big.textContent = changed ? '削除 ' + H.num(r.del) + ' 字・追加 ' + H.num(r.add) + ' 字' : '違いはありません';
-      el.sub.textContent = '同じ ' + H.num(r.same) + ' 字（A ' + H.num(r.lenA) + ' 字、B ' + H.num(r.lenB) + ' 字）';
-      if (changed) el.out.innerHTML = charHtml(r);
-      el.actions.hidden = !changed || !!r.example; el.viewRow.hidden = !changed;
-      $('d-copy-unified').hidden = true; $('d-all-label').hidden = true;
+      el.big.textContent = changed ? '削除 ' + H.num(r.del) + '字・追加 ' + H.num(r.add) + '字' : '違いはありません';
+      el.sub.textContent = '同じ ' + H.num(r.same) + '字';
+      el.out.innerHTML = charHtml(r);
     }
+    $('d-all-label').hidden = r.mode !== 'line';
     if (r.approx) notes.push('違いが多いため、途中から速さを優先して分けました。最短の分け方ではない所があります。');
-    if (notes.length) el.msg.textContent = notes.join(' ');
+    el.notes.innerHTML = notes.map(function (t) { return '<li>' + H.esc(t) + '</li>'; }).join('');
     if (!r.example) window.yzUsed?.();
   }
 
@@ -139,8 +159,6 @@
   });
   el.out.addEventListener('click', function (e) { if (e.target.id === 'd-more') { shownRows += ROWS; render(); } });
   $('d-swap').addEventListener('click', function () { var t = H.val(el.a); H.setRaw(el.a, H.val(el.b)); H.setRaw(el.b, t); update(); });
-  $('d-copy-unified').addEventListener('click', function () {
-    run.run('unified', [H.val(el.a), H.val(el.b), opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, el.msg); }, function () {});
-  });
+  $('d-copy').addEventListener('click', copy);
   update();   // 欄が空なら例
 })();

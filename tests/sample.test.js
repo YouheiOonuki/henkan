@@ -16,15 +16,16 @@ try { require.resolve('playwright'); } catch (e) { hasPw = false; }
 
 // 画面ごと: 入力の欄・見本のボタン・結果を見る所
 const PAGES = {
-  csv: { inputs: ['c-in'], btn: 'c-sample', after: 'c-result', texts: [SAMPLES.csv] },
-  json: { inputs: ['j-in'], btn: 'j-sample', after: 'j-result', texts: [SAMPLES.json] },
-  diff: { inputs: ['d-a', 'd-b'], btn: 'd-sample', after: 'd-result', texts: SAMPLES.diff },
+  csv: { inputs: ['c-in'], btn: 'c-sample', after: 'c-out', texts: [SAMPLES.csv] },
+  json: { inputs: ['j-in'], btn: 'j-sample', after: 'j-out', texts: [SAMPLES.jsonError] },
+  diff: { inputs: ['d-a', 'd-b'], btn: 'd-sample', after: 'd-out', texts: SAMPLES.diff },
   zenkaku: { inputs: ['k-in'], btn: 'k-sample', after: 'k-preset', texts: [SAMPLES.zenkaku] },
 };
 
 test('見本の字は constants.js の 1 か所（行に書いた文のまま）', () => {
   assert.equal(SAMPLES.csv, '品名,数,単価\nりんご,3,120\n"みかん, 小",10,45');
   assert.equal(SAMPLES.json, '{"name":"りんご","count":3,"tags":["果物","赤"]}');
+  assert.equal(SAMPLES.jsonError, '{\n  "name": "りんご",\n  "tags": ["果物", "赤",]\n}');
   assert.equal(SAMPLES.zenkaku, 'ＡＢＣ１２３　ｶﾀｶﾅ');
   assert.deepEqual(SAMPLES.diff, ['りんご\nみかん\nぶどう', 'りんご\nなし\nぶどう']);
   // 画面と app に見本の字を書かない（1 ファイル版は build.mjs が constants.js から入れる）
@@ -76,17 +77,18 @@ async function check(page, t, c) {
   assert.equal(await btn.isDisabled(), true, t + ': 字が在ると押せない');
   const big = page.locator('#' + t[0] + '-big');
   if (t === 'csv') {
-    await page.waitForFunction(() => document.getElementById('c-big').textContent === '3 行 × 3 列');
+    await page.waitForFunction(() => document.getElementById('c-big').textContent === '3行 × 3列');
     assert.equal(await page.locator('#c-preview tr:nth-child(3) td:nth-child(2)').textContent(), 'みかん, 小');
   } else if (t === 'json') {
-    await page.waitForFunction(() => document.getElementById('j-out').value !== '');
-    assert.equal(Object.keys(JSON.parse(await page.inputValue('#j-out'))).length, 3);
+    await page.waitForFunction(() => document.getElementById('j-big').textContent === '3行 21文字目に誤り');
+    await page.click('#j-goto');
+    assert.equal(await page.evaluate(() => { const e = document.activeElement; return e.id + e.value.slice(e.selectionStart, e.selectionEnd); }), 'j-in,');
   } else if (t === 'zenkaku') {
     await page.waitForFunction(() => document.getElementById('k-out').value !== '');
     assert.equal(await page.inputValue('#k-out'), 'ABC123　カタカナ');
   } else {
     await page.waitForFunction(() => document.getElementById('d-big').textContent !== '—');
-    assert.equal(await big.textContent(), '1 か所が違います');
+    assert.equal(await big.textContent(), '1か所が違います');
   }
   assert.equal(await st(), before, t + ': 保存の鍵・値が変わらない');
   // 欄を空にすると押せる。字を 1 つ打つと押せない

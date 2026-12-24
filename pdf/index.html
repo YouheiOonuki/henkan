@@ -18,7 +18,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 
   <script type="application/ld+json">
@@ -41,32 +41,61 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../skin-v3.css">
   <link rel="stylesheet" href="./pdf.css">
+  <!-- 面の 1 行と見本は script で描くので、描き終わるまで本体を見えなくしてレイアウトのずれ（CLS）を防ぐ。3 秒たったら必ず見せる -->
+  <script>document.documentElement.classList.add('js-loading');setTimeout(function(){document.documentElement.classList.remove('js-loading');},3000);</script>
 </head>
 <body data-root="../">
 
-  <header class="app-header">
-    <h1>PDF 結合・分割・回転</h1>
-    <p class="subtitle">ファイルはサーバーに送らず、この端末のブラウザの中で処理します。</p>
+  <header class="v3-head">
+    <a class="v3-logo" href="../../">yorozu-craft</a>
+    <div class="yt-search" role="search" data-base="/" data-lazy>
+      <label for="yt-q" class="visually-hidden">何に困っていますか</label>
+      <div class="yt-row"><input id="yt-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="yt-q-list" autocomplete="off" enterkeyhint="go" placeholder="親の医療費が高い、年末調整"><button type="button" class="yt-go">探す</button></div>
+      <ul id="yt-q-list" role="listbox" aria-label="道具の候補" hidden></ul>
+      <p class="yt-status visually-hidden" aria-live="polite"></p>
+      <p class="yt-empty" hidden>見つかりません。<a href="/all/">すべての道具を見る</a></p>
+    </div>
   </header>
 
-  <main class="app-main">
+  <!-- 面が画面の外にある間、上端に出す 1 行。押すと保存する（SCREEN.md 1.1「v3 の頁」）。選ぶ前は無い -->
+  <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
+    <button type="button"><span id="fixbar-text"></span><b id="fixbar-do">保存する</b></button>
+  </div>
+
+  <main class="v3-make p-none" id="p-main">
+
+    <h1>PDF 結合・分割・回転</h1>
+
     <form id="p-form" autocomplete="off" onsubmit="return false">
-      <fieldset class="card req">
-        <legend>PDF ファイル</legend>
+      <!-- 働きの切り替え -->
+      <div class="p-top">
         <div class="seg p-mode" role="radiogroup" aria-label="操作">
           <label><input type="radio" name="p-mode" value="merge" checked> 結合</label>
           <label><input type="radio" name="p-mode" value="split"> 分割</label>
           <label><input type="radio" name="p-mode" value="pages"> 回転・ページ整理</label>
         </div>
-        <div class="p-drop" id="p-drop">
-          <button type="button" class="btn" id="p-pick">PDF を選ぶ</button>
-          <span class="small">ここにドロップしても入ります（複数可）</span>
-          <input type="file" id="p-file" accept="application/pdf,.pdf" multiple hidden>
-        </div>
-        <p class="small" id="p-status" aria-live="polite"></p>
+      </div>
 
-        <ol class="p-files" id="p-files" aria-label="ファイルの順番"></ol>
+      <!-- 面: 出来上がる物の 1 行・主のボタン 1 つ（選ぶ前は「ファイルを選ぶ」、選んだ後は「保存する」） -->
+      <section class="card v3-out" id="p-result" tabindex="-1" aria-label="結果">
+        <div class="v3-say2" aria-live="polite">
+          <p class="v3-made" id="p-big"></p>
+          <p class="v3-by" id="p-sub"></p>
+        </div>
+        <button type="button" class="btn-primary" id="p-go">ファイルを選ぶ</button>
+        <input type="file" id="p-file" accept="application/pdf,.pdf" multiple hidden>
+      </section>
+
+      <!-- 選んだファイル -->
+      <div class="v3-set">
+        <p class="p-drop" id="p-drop">ここに PDF をドロップ</p>
+        <div id="p-chosen" hidden>
+          <div class="label-row"><h2 id="p-files-h">ファイル</h2><button type="button" class="btn" id="p-pick">PDF を足す</button></div>
+          <ol class="p-files" id="p-files" aria-labelledby="p-files-h"></ol>
+        </div>
+        <p class="small p-status" id="p-status" aria-live="polite"></p>
 
         <div id="p-split" hidden>
           <div class="select-row">
@@ -81,15 +110,19 @@
             </div>
             <div class="field" id="p-range-box">
               <label for="p-range">ページ</label>
-              <input type="text" id="p-range" inputmode="numeric" placeholder="例: 1-3, 5">
+              <input type="text" id="p-range" inputmode="numeric" placeholder="例: 1-3, 5" aria-describedby="p-range-err">
             </div>
             <div class="field" id="p-n-box" hidden>
               <label for="p-n">ページ数</label>
-              <input type="number" id="p-n" min="1" step="1" value="2">
+              <input type="number" id="p-n" min="1" step="1" value="2" aria-describedby="p-range-err">
             </div>
           </div>
+          <p class="small p-range-err" id="p-range-err" aria-live="polite"></p>
         </div>
+      </div>
 
+      <!-- 出来上がりの見本（選んだ後だけ） -->
+      <section class="card v3-sample" id="p-sample" aria-label="出来上がり" hidden>
         <div id="p-pages" hidden>
           <div class="p-tools" role="toolbar" aria-label="選んだページの操作">
             <button type="button" class="btn" data-act="all">すべて選ぶ</button>
@@ -99,60 +132,64 @@
             <button type="button" class="btn" data-act="back" aria-label="選んだページを 1 つ前へ">◀ 前へ</button>
             <button type="button" class="btn" data-act="fwd" aria-label="選んだページを 1 つ後ろへ">後ろへ ▶</button>
           </div>
-          <p class="small" id="p-sel" aria-live="polite"></p>
+          <p class="small p-sel" id="p-sel" aria-live="polite"></p>
           <ol class="p-grid" id="p-grid" aria-label="ページの一覧"></ol>
         </div>
-      </fieldset>
-
-      <section class="card result-card" id="p-result" tabindex="-1" aria-labelledby="p-h-result">
-        <h2 id="p-h-result">結果</h2>
-        <div aria-live="polite">
-          <p class="result-big" id="p-big">—</p>
-          <p class="result-sub" id="p-sub"></p>
-        </div>
-        <div class="btn-row">
-          <button type="button" class="btn-primary" id="p-go" disabled>結合して保存</button>
-        </div>
+        <div id="p-docs"></div>
         <p class="small" id="p-msg" aria-live="polite"></p>
         <ul class="p-outs" id="p-outs"></ul>
       </section>
 
-      <div class="opts">
-        <details class="card opt" id="p-opt">
-          <summary>くわしい設定: <span class="opt-state" id="p-opt-state">文書情報は残さない</span></summary>
-          <label class="inline-check"><input type="checkbox" id="p-keep"> 元の文書情報（タイトル・作成者・件名・キーワード）を残す</label>
-          <p class="small">既定では残しません。結合では最初のファイルの情報を使います。</p>
-          <div class="field">
-            <label for="p-name">保存するファイル名</label>
-            <input type="text" id="p-name" placeholder="空なら元の名前から作ります">
-          </div>
-        </details>
+      <!-- 折りたたみの設定 -->
+      <div class="v3-fold">
+        <div class="opts v3-opts">
+          <details class="card opt v3-opt" id="p-opt">
+            <summary>くわしい設定 <span class="opt-state" id="p-opt-state">文書情報は残さない</span></summary>
+            <label class="inline-check"><input type="checkbox" id="p-keep"> 元の文書情報（タイトル・作成者・件名・キーワード）を残す</label>
+            <p class="small">既定では残しません。結合では最初のファイルの情報を使います。</p>
+            <div class="field">
+              <label for="p-name">保存するファイル名</label>
+              <input type="text" id="p-name" placeholder="空なら元の名前から作ります">
+            </div>
+          </details>
+        </div>
       </div>
     </form>
 
-    <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
-    <details class="about-tool card opt no-print" id="about-tool">
-      <summary>使い方・しくみ・注意</summary>
-      <h3>できること</h3>
-      <p>PDF の結合、分割、回転とページ整理をします。結合はファイルの順に、ページ整理はページの順に並べ替えます。</p>
-      <h3>使い方の要点</h3>
-      <ul>
-      <li>「結合」「分割」「回転・ページ整理」から選び、PDF を選びます。ドロップも、複数を一度に入れるのもできます。</li>
-      <li>順番・ページ・向きを決めます。分割は「1-3, 5」のように書くと、1〜3 ページと 5 ページの 2 つのファイルに分けます。</li>
-      <li>保存のボタンを押します。2 つ以上のファイルは ZIP にまとめて保存できます。</li>
-      </ul>
-      <h3>しくみ</h3>
-      <p>PDF の読み込み・結合・分割・回転は、この端末のブラウザの中（Web Worker）で行い、ファイルの中身をサーバーに送る処理はありません。読み書きには pdf-lib 1.17.1（MIT License）を使い、最初にファイルを選んだときに読み込みます。回転はページの Rotate を書き換えるだけで、中身は作り直しません。新しい PDF にページを写すので、元の文書情報・しおり・フォームの設定は持ち込みません。文書情報は「くわしい設定」で残せます。</p>
-      <h3>注意</h3>
-      <p>パスワードなどで暗号化された PDF は読めないと表示します。保護を外して保存し直すと入れられます。大きなファイルは端末のメモリが足りずに止まることがあるので、合計 100MB を目安にしてください。入れた PDF は保存せず、ページを閉じると消えます。結果は元の PDF と見比べてから使ってください。</p>
-      <p>しくみや質問の答えは<a href="./guide.html">PDF 結合・分割・回転の使い方</a>に。</p>
-    </details>
-    <!-- /about-tool -->
+    <div class="v3-rest">
+      <div class="v3-opts">
+        <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
+        <details class="about-tool v3-opt no-print" id="about-tool">
+          <summary>使い方・しくみ・注意</summary>
+          <h3>できること</h3>
+          <p>PDF の結合、分割、回転とページ整理をします。結合はファイルの順に、ページ整理はページの順に並べ替えます。</p>
+          <h3>使い方の要点</h3>
+          <ul>
+          <li>「結合」「分割」「回転・ページ整理」から選び、PDF を選びます。ドロップも、複数を一度に入れるのもできます。</li>
+          <li>順番・ページ・向きを決めます。分割は「1-3, 5」のように書くと、1〜3 ページと 5 ページの 2 つのファイルに分けます。</li>
+          <li>「保存する」を押します。2 つ以上に分けたときは、ZIP にまとめて保存します。1 つずつ保存することもできます。</li>
+          </ul>
+          <h3>しくみ</h3>
+          <p>PDF の読み込み・結合・分割・回転は、この端末のブラウザの中（Web Worker）で行い、ファイルの中身をサーバーに送る処理はありません。読み書きには pdf-lib 1.17.1（MIT License）を使い、最初にファイルを選んだときに読み込みます。回転はページの Rotate を書き換えるだけで、中身は作り直しません。新しい PDF にページを写すので、元の文書情報・しおり・フォームの設定は持ち込みません。文書情報は「くわしい設定」で残せます。</p>
+          <h3>注意</h3>
+          <p>パスワードなどで暗号化された PDF は読めないと表示します。保護を外して保存し直すと入れられます。大きなファイルは端末のメモリが足りずに止まることがあるので、合計 100MB を目安にしてください。入れた PDF は保存せず、ページを閉じると消えます。結果は元の PDF と見比べてから使ってください。</p>
+          <p>しくみや質問の答えは<a href="./guide.html">PDF 結合・分割・回転の使い方</a>に。</p>
+        </details>
+        <!-- /about-tool -->
+      </div>
 
-    <p class="small"><a href="./guide.html">使い方・よくある質問</a> ／ <a href="../diff/">テキスト差分</a>・<a href="../json/">JSON 整形</a>・<a href="../csv/">CSV 整形</a>・<a href="../zenkaku/">全角・半角</a></p>
+      <div class="v3-end">
+        <p><a href="./guide.html">使い方・よくある質問</a></p>
+        <p><a href="../diff/">テキスト差分</a></p>
+        <p><a href="../json/">JSON 整形</a></p>
+        <p><a href="../csv/">CSV 整形</a></p>
+        <p><a href="../zenkaku/">全角・半角</a></p>
+      </div>
+    </div>
+
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="フッターナビゲーション">
       <ul>
         <li><a href="../../">yorozu-craft トップ</a></li><!-- yorozu-foot:begin genre li --><li><a href="https://yorozu-craft.com/it/">情シス・PC</a></li><!-- yorozu-foot:end -->
@@ -167,6 +204,8 @@
   </footer>
 
   <script src="../used.js"></script>
+  <script src="../screen.js"></script>
+  <script src="../screen-v3.js"></script>
   <script src="../lib/pdf.js"></script>
   <script src="../app/pdf.js"></script>
   <script>

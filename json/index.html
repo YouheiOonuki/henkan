@@ -18,7 +18,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 
   <script type="application/ld+json">
@@ -41,111 +41,152 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../skin-v3.css">
+  <!-- 面の 1 行と見本は script で描くので、描き終わるまで本体を見えなくしてレイアウトのずれ（CLS）を防ぐ。3 秒たったら必ず見せる -->
+  <script>document.documentElement.classList.add('js-loading');setTimeout(function(){document.documentElement.classList.remove('js-loading');},3000);</script>
 </head>
 <body data-root="../">
 
-  <header class="app-header">
-    <h1>JSON 整形・検証</h1>
-    <p class="subtitle">JSON を整形・1 行に・CSV に。誤りは行と列を日本語で。入力は外部に送信しません。</p>
+  <header class="v3-head">
+    <a class="v3-logo" href="../../">yorozu-craft</a>
+    <div class="yt-search" role="search" data-base="/" data-lazy>
+      <label for="yt-q" class="visually-hidden">何に困っていますか</label>
+      <div class="yt-row"><input id="yt-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="yt-q-list" autocomplete="off" enterkeyhint="go" placeholder="親の医療費が高い、年末調整"><button type="button" class="yt-go">探す</button></div>
+      <ul id="yt-q-list" role="listbox" aria-label="道具の候補" hidden></ul>
+      <p class="yt-status visually-hidden" aria-live="polite"></p>
+      <p class="yt-empty" hidden>見つかりません。<a href="/all/">すべての道具を見る</a></p>
+    </div>
   </header>
 
-  <main class="app-main">
+  <!-- 面が画面の外にある間、上端に出す 1 行。押すとコピーする（SCREEN.md 1.1「v3 の頁」）。例の間は無い -->
+  <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
+    <button type="button"><span id="fixbar-text"></span><b id="fixbar-do">コピーする</b></button>
+  </div>
+
+  <main class="v3-make">
+
+    <h1>JSON 整形・検証</h1>
+
 <!-- TOOL-BEGIN json -->
     <form id="j-form" autocomplete="off" onsubmit="return false">
-      <fieldset class="card req">
-        <legend>JSON</legend>
-        <div class="field">
-          <div class="label-row"><label for="j-in">入力（JSON）</label><button type="button" class="btn" id="j-file">ファイルを開く</button></div>
-          <textarea id="j-in" class="io" rows="9" spellcheck="false" data-accept=".json,.txt,application/json,text/plain"></textarea>
-          <button type="button" class="btn sample-btn" id="j-sample">サンプルを入力</button>
+      <!-- 面: 正しいか、誤りの行と列・主のボタン 1 つ -->
+      <section class="card v3-out" id="j-result" tabindex="-1" aria-label="結果">
+        <div class="v3-say2" aria-live="polite">
+          <p class="v3-made result-big" id="j-big">—</p>
+          <p class="v3-by" id="j-sub"></p>
         </div>
-      </fieldset>
-
-      <section class="card result-card" id="j-result" tabindex="-1" aria-labelledby="j-h-result">
-        <h2 id="j-h-result">結果</h2>
-        <div aria-live="polite">
-          <p class="result-big" id="j-big">—</p>
-          <p class="result-sub" id="j-sub"></p>
-        </div>
-        <div id="j-err"></div>
-        <ul class="notes" id="j-notes"></ul>
-        <div class="view-row">
-          <span class="seg" role="group" aria-label="出力の形">
-            <label><input type="radio" name="j-mode" value="pretty"> 整形</label>
-            <label><input type="radio" name="j-mode" value="min"> 1 行に圧縮</label>
-            <label><input type="radio" name="j-mode" value="csv"> CSV にする</label>
-          </span>
-        </div>
-        <label for="j-out" class="small">出力</label>
-        <textarea id="j-out" class="io out" rows="9" spellcheck="false" readonly></textarea>
-        <div id="j-preview"></div>
-        <div class="btn-row">
-          <button type="button" class="btn" id="j-copy">コピー</button>
-          <button type="button" class="btn" id="j-save">ファイルに保存</button>
-        </div>
-        <p class="small" id="j-msg" aria-live="polite"></p>
+        <button type="button" class="btn-primary" id="j-copy">コピーする</button>
       </section>
 
-      <div class="opts">
-        <details class="card opt" id="j-opt">
-          <summary>整え方: <span class="opt-state">字下げ 2</span></summary>
-          <div class="select-row">
-            <div class="field">
-              <label for="j-indent">字下げ</label>
-              <select id="j-indent">
-                <option value="2">スペース 2 つ</option>
-                <option value="4">スペース 4 つ</option>
-                <option value="tab">タブ</option>
-              </select>
-            </div>
+      <!-- 主な入力 -->
+      <div class="v3-set">
+        <fieldset class="card req">
+          <legend class="visually-hidden">入力</legend>
+          <div class="field">
+            <div class="label-row"><label for="j-in">JSON</label><button type="button" class="btn" id="j-file">ファイルを開く</button></div>
+            <textarea id="j-in" class="io" rows="5" spellcheck="false" data-accept=".json,.txt,application/json,text/plain"></textarea>
+            <button type="button" class="btn sample-btn" id="j-sample">サンプルを入力</button>
           </div>
-          <label class="inline-check"><input type="checkbox" id="j-sort"> 名前（キー）を並べ替える（文字コードの順）</label>
-          <fieldset class="plain">
-            <legend>CSV にするとき</legend>
-            <label class="inline-check"><input type="checkbox" id="j-bom"> 保存するファイルに BOM を付ける（Excel で文字化けしないように）</label>
-            <label class="inline-check"><input type="checkbox" id="j-tab"> 区切りをタブにする</label>
-          </fieldset>
-          <p class="small">数と文字列は書いてあったとおりに出します（12345678901234567890 や 1.10 も変えません）。</p>
-        </details>
+          <div class="v3-f v3-mode">
+            <span class="flabel" id="j-mode-h">出力の形</span>
+            <span class="seg" role="group" aria-labelledby="j-mode-h">
+              <label><input type="radio" name="j-mode" value="pretty"> 整形</label>
+              <label><input type="radio" name="j-mode" value="min"> 1 行に圧縮</label>
+              <label><input type="radio" name="j-mode" value="csv"> CSV にする</label>
+            </span>
+          </div>
+        </fieldset>
+      </div>
+
+      <!-- 出来上がりの見本 -->
+      <section class="card v3-sample">
+        <div id="j-err"></div>
+        <ul class="notes" id="j-notes"></ul>
+        <div id="j-preview"></div>
+        <div id="j-outbox">
+          <label for="j-out">出力</label>
+          <textarea id="j-out" class="io out" rows="5" spellcheck="false" readonly></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="j-save">ファイルに保存</button>
+          <p class="small" id="j-msg" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- 折りたたみの設定 -->
+      <div class="v3-fold">
+        <div class="opts v3-opts">
+          <details class="card opt v3-opt" id="j-opt">
+            <summary>整え方 <span class="opt-state">字下げ 2</span></summary>
+            <div class="select-row">
+              <div class="field">
+                <label for="j-indent">字下げ</label>
+                <select id="j-indent">
+                  <option value="2">スペース 2 つ</option>
+                  <option value="4">スペース 4 つ</option>
+                  <option value="tab">タブ</option>
+                </select>
+              </div>
+            </div>
+            <label class="inline-check"><input type="checkbox" id="j-sort"> 名前（キー）を並べ替える（文字コードの順）</label>
+            <fieldset class="plain">
+              <legend>CSV にするとき</legend>
+              <label class="inline-check"><input type="checkbox" id="j-bom"> 保存するファイルに BOM を付ける（Excel で文字化けしないように）</label>
+              <label class="inline-check"><input type="checkbox" id="j-tab"> 区切りをタブにする</label>
+            </fieldset>
+            <p class="small">数と文字列は書いてあったとおりに出します（12345678901234567890 や 1.10 も変えません）。</p>
+          </details>
+        </div>
       </div>
     </form>
 <!-- TOOL-END -->
 
-    <details class="card opt no-print" id="file-box">
-      <summary>設定の保存・書き出し</summary>
-      <p class="small">整え方などの設定はこの端末のブラウザ（localStorage、キー <code>henkan_settings</code>）にだけ保存され、外部には送信されません。貼り付けた文章は保存しません。書き出し・読み込み・消去はこの画面のボタンから。</p>
-      <div class="btn-row">
-        <button type="button" class="btn backup-export">ファイルに書き出す</button>
-        <button type="button" class="btn backup-import">ファイルから読み込む</button>
-        <button type="button" class="btn" data-reset-storage="henkan_">保存したデータをすべて削除（初期状態に戻す）</button>
+    <div class="v3-rest">
+      <div class="v3-opts">
+        <details class="v3-opt no-print" id="file-box">
+          <summary>設定の保存・書き出し</summary>
+          <p class="small">整え方などの設定はこの端末のブラウザ（localStorage、キー <code>henkan_settings</code>）にだけ保存され、外部には送信されません。貼り付けた文章は保存しません。書き出し・読み込み・消去はこの画面のボタンから。</p>
+          <div class="btn-row">
+            <button type="button" class="btn backup-export">ファイルに書き出す</button>
+            <button type="button" class="btn backup-import">ファイルから読み込む</button>
+            <button type="button" class="btn" data-reset-storage="henkan_">保存したデータをすべて削除（初期状態に戻す）</button>
+          </div>
+          <input type="file" accept=".json,application/json" hidden>
+          <p class="small backup-msg" aria-live="polite"></p>
+        </details>
+
+        <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
+        <details class="about-tool v3-opt no-print" id="about-tool">
+          <summary>使い方・しくみ・注意</summary>
+          <h3>できること</h3>
+          <p>JSON を貼ると、正しければ整えた形を、誤りがあれば行・列と日本語の理由を出します。1 行に圧縮した形や、CSV にする形にも変えられます。</p>
+          <h3>使い方の要点</h3>
+          <ul>
+          <li>JSON を貼ります。ファイルを開く・ドロップもできます。</li>
+          <li>出力の形（整形・1 行に圧縮・CSV にする）を選びます。名前の並べ替えもできます。</li>
+          <li>誤りがあるときは、「入力欄のその位置へ」を押すと、誤りの字が選ばれます。コピーするか、ファイルに保存します。</li>
+          </ul>
+          <h3>しくみ</h3>
+          <p>文法は RFC 8259（2017 年）に合わせ、読み取りは自前のコードです。行は改行で数え、列はその行の何文字目か（全角も絵文字も 1 字）で出します。整形しても、数と文字列は書いてあったとおりに残し、変えるのは空白と改行（と、選べば名前の順）だけです。JavaScript の JSON.parse を通すと 12345678901234567890 が 12345678901234567000 に、1.10 が 1.1 になるのとは違います。CSV にするときは、一番外が配列で、要素がオブジェクトなら名前を列にします。</p>
+          <h3>注意</h3>
+          <p>貼り付けた文章やファイルは、この端末のブラウザの中だけで処理し、外部には送信しません。文章は保存しません。CSV にして Excel で開くときは、「BOM を付ける」をオンにして保存します。結果は元の文章と見比べてから使ってください。</p>
+          <p>しくみや質問の答えは<a href="./guide.html">JSON 整形の使い方</a>に。</p>
+        </details>
+        <!-- /about-tool -->
       </div>
-      <input type="file" accept=".json,application/json" hidden>
-      <p class="small backup-msg" aria-live="polite"></p>
-    </details>
 
-    <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
-    <details class="about-tool card opt no-print" id="about-tool">
-      <summary>使い方・しくみ・注意</summary>
-      <h3>できること</h3>
-      <p>JSON を貼ると、正しければ整えた形を、誤りがあれば行・列と日本語の理由を出します。1 行に圧縮した形や、CSV にする形にも変えられます。</p>
-      <h3>使い方の要点</h3>
-      <ul>
-      <li>JSON を貼ります。ファイルを開く・ドロップもできます。</li>
-      <li>出力の形（整形・1 行に圧縮・CSV にする）を選びます。名前の並べ替えもできます。</li>
-      <li>誤りがあるときは、「入力欄のその位置へ」を押すと、誤りの字が選ばれます。コピーするか、ファイルに保存します。</li>
-      </ul>
-      <h3>しくみ</h3>
-      <p>文法は RFC 8259（2017 年）に合わせ、読み取りは自前のコードです。行は改行で数え、列はその行の何文字目か（全角も絵文字も 1 字）で出します。整形しても、数と文字列は書いてあったとおりに残し、変えるのは空白と改行（と、選べば名前の順）だけです。JavaScript の JSON.parse を通すと 12345678901234567890 が 12345678901234567000 に、1.10 が 1.1 になるのとは違います。CSV にするときは、一番外が配列で、要素がオブジェクトなら名前を列にします。</p>
-      <h3>注意</h3>
-      <p>貼り付けた文章やファイルは、この端末のブラウザの中だけで処理し、外部には送信しません。文章は保存しません。CSV にして Excel で開くときは、「BOM を付ける」をオンにして保存します。結果は元の文章と見比べてから使ってください。</p>
-      <p>しくみや質問の答えは<a href="./guide.html">JSON 整形の使い方</a>に。</p>
-    </details>
-    <!-- /about-tool -->
+      <div class="v3-end">
+        <p><a href="./guide.html">使い方・よくある質問</a></p>
+        <p><a href="../diff/">テキスト差分</a></p>
+        <p><a href="../csv/">CSV 整形</a></p>
+        <p><a href="../zenkaku/">全角・半角・かな</a></p>
+        <p><a href="../">通信しない 1 ファイル版</a></p>
+      </div>
+    </div>
 
-    <p class="small"><a href="./guide.html">使い方・よくある質問</a> ／ <a href="../diff/">テキスト差分</a>・<a href="../csv/">CSV 整形</a>・<a href="../zenkaku/">全角・半角・かな</a> ／ <a href="../">通信しない 1 ファイル版</a></p>
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="フッターナビゲーション">
       <ul>
         <li><a href="../../">yorozu-craft トップ</a></li><!-- yorozu-foot:begin genre li --><li><a href="https://yorozu-craft.com/it/">情シス・PC</a></li><!-- yorozu-foot:end -->
@@ -167,6 +208,8 @@
   <script src="../lib/ops.js"></script>
   <script src="../reset-storage.js"></script>
   <script src="../constants.js"></script>
+  <script src="../screen.js"></script>
+  <script src="../screen-v3.js"></script>
   <script src="../app/common.js"></script>
   <script src="../app/json.js"></script>
   <script src="../app/boot.js"></script>

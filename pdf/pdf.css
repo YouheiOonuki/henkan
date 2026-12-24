@@ -1,31 +1,59 @@
 /* PDF 結合・分割・回転（/henkan/pdf/）だけの部品。style.css の後に読む
    style.css に入れないのは、1 ファイル版 henkan.html（style.css を埋め込む）を変えないため */
-.p-mode { margin-bottom: 0.8rem; flex-wrap: wrap; }
-.p-mode label { min-height: 44px; }
-.p-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; padding: 0.8rem; border: 2px dashed var(--border); border-radius: var(--radius); }
+/* 働きの切り替え: 面の上（題と同じ地） */
+.p-top { background: var(--field); padding: 10px var(--gut) 12px; }
+.p-mode { position: relative; display: flex; border-color: #ffffff; }
+.p-mode input { position: absolute; opacity: 0; }
+.p-mode label { flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 0 10px; color: #ffffff; font-weight: 700; }
+.p-mode label + label { border-left-color: #ffffff; }
+.p-mode label:has(input:checked) { background: #ffffff; color: var(--field); }
+.p-mode:has(input:focus-visible) { outline: 4px solid var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 359.98px) { .p-mode label { padding: 0 6px; font-size: 16px; } }
+@media (forced-colors: active) { .p-mode label:has(input:checked) { forced-color-adjust: none; background: SelectedItem; color: SelectedItemText; } }
+@media screen and (min-width: 800px) {
+  .v3-make { grid-template-rows: auto auto auto auto auto auto 1fr; }
+  .p-top { grid-column: 1 / -1; }
+  .p-mode { display: inline-flex; }
+  .p-mode label { padding: 0 20px; }
+  .v3-make .v3-sample { grid-row: 4 / span 3; }
+  .v3-make.p-none :is(.v3-set, .v3-fold, .v3-rest) { grid-column: 1 / -1; padding-right: var(--gut); }
+}
+/* 選ぶ前: 落とす場所（指で使う端末では出さない）。選んだ後: ファイルの一覧 */
+.p-drop { display: grid; place-items: center; min-height: 9rem; border: 2px dashed var(--input-border); border-radius: var(--radius); color: var(--muted); }
 .p-drop.drop { border-color: var(--accent); background: var(--accent-soft); }
-.p-drop .small { margin: 0; }
-.p-files { list-style: none; margin: 0.6rem 0 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+@media (hover: none) { .p-drop { display: none; } }
+.v3-set .label-row h2 { font-size: 18px; }
+.p-status:empty, .p-range-err:empty { display: none; }
+#p-split { margin-top: 16px; }
+.p-files { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
 .p-files li { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
 .p-files li[draggable="true"] { cursor: grab; }
 .p-letter { flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; display: grid; place-items: center; font-size: 0.85rem; }
 .p-fname { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.p-fname .p-name { overflow-wrap: anywhere; font-size: 0.92rem; }
+.p-fname .p-name { overflow-wrap: anywhere; font-size: 16px; }
 .p-fname .small { margin: 0; }
-.p-err { font-size: 0.82rem; color: var(--text); background: var(--del-bg); border-radius: 4px; padding: 0.15rem 0.4rem; }
+.p-err { font-size: 15px; color: var(--text); background: var(--del-bg); border-radius: 4px; padding: 0.15rem 0.4rem; }
 .p-fbtn { flex: none; display: flex; gap: 0.5rem; }
 .p-fbtn .btn, .p-tools .btn { min-width: 44px; min-height: 44px; justify-content: center; }
-.p-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0 0.2rem; }
-.p-grid { max-height: 60vh; overflow-y: auto; padding: 2px; list-style: none; margin: 0.6rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 0.5rem; }
+.p-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.p-sel { min-height: 1.65em; margin: 4px 0; }
+.p-grid { max-height: 60vh; overflow-y: auto; padding: 2px; list-style: none; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 0.5rem; }
 .p-grid li { display: flex; }
 .p-page { width: 100%; min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.15rem; padding: 0.35rem 0.2rem; font: inherit; color: var(--text); background: var(--bg); border: 2px solid var(--border); border-radius: var(--radius); cursor: pointer; }
 .p-page[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent) inset; }
 .p-sheet { display: grid; place-items: center; background: #fff; border: 1px solid var(--input-border); }
 .p-up { display: inline-block; color: #1d2125; font-weight: 700; font-size: 0.9rem; line-height: 1; }
-.p-no { font-size: 0.8rem; font-weight: 600; }
-.p-out { font-size: 0.7rem; color: var(--muted); }
+.p-no { font-size: 15px; font-weight: 700; line-height: 1.4; }
+.p-out { font-size: 15px; line-height: 1.4; color: var(--muted); }
 .p-page.del { opacity: 0.55; }
 .p-page.del .p-sheet { background: repeating-linear-gradient(45deg, #fff, #fff 4px, color-mix(in srgb, var(--error) 20%, #fff) 4px, color-mix(in srgb, var(--error) 20%, #fff) 8px); }
 .p-page.del .p-out { color: var(--text); font-weight: 700; }
 .p-outs { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.4rem; }
 .p-outs .btn { overflow-wrap: anywhere; }
+/* 出来上がりの見本（結合・分割）: ファイルの名前と、ページの形・向き */
+.p-doc + .p-doc { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.p-docname { overflow-wrap: anywhere; }
+.p-docname .small { white-space: nowrap; }
+.p-sheets { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 8px 0 0; padding: 0; list-style: none; }
+.p-sheets li { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#p-msg:empty { display: none; }

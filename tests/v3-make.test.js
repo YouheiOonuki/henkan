@@ -5,15 +5,73 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const html = read('zenkaku/index.html');
+// 面の中・主な入力・見本の id（この順に並ぶ）
+const PAGES = {
+  zenkaku: ['k', ['k-what', 'k-big'], ['k-in', 'k-preset'], ['k-out']],
+  csv: ['c', ['c-big', 'c-sub'], ['c-in', 'c-mode-h'], ['c-preview', 'c-out']],
+  diff: ['d', ['d-big', 'd-sub'], ['d-a', 'd-b', 'd-swap'], ['d-notes', 'd-out']],
+  json: ['j', ['j-big', 'j-sub'], ['j-in', 'j-mode-h'], ['j-err', 'j-preview', 'j-out']],
+};
 
-test('zenkaku: 面 → 主な入力 → 見本 → 折りたたみの設定 → そのほかの順。主のボタンは 1 つで面の中。h1 と JSON-LD の name が同じ', () => {
-  const at = ['<main class="v3-make">', '<h1>', 'id="k-result"', 'id="k-what"', 'id="k-big"', 'class="btn-primary"', 'class="v3-set"', 'id="k-in"', 'id="k-preset"', 'v3-sample"', 'id="k-out"', 'class="v3-fold"', 'id="k-opt"', 'class="v3-rest"'].map((s) => html.indexOf(s));
-  assert.ok(at[0] > 0);
+for (const [t, [k, face, input, out]] of Object.entries(PAGES)) {
+  test(t + ': 面 → 主な入力 → 見本 → 折りたたみの設定 → そのほかの順。主のボタンは 1 つで面の中。h1 と JSON-LD の name が同じ', () => {
+    const html = read(t + '/index.html'), id = (x) => 'id="' + x + '"';
+    const at = ['<main class="v3-make', '<h1>', id(k + '-result'), ...face.map(id), 'class="btn-primary"', 'class="v3-set"', ...input.map(id), 'v3-sample"', ...out.map(id), 'class="v3-fold"', id(k + '-opt'), 'class="v3-rest"'].map((s) => html.indexOf(s));
+    assert.ok(at.every((n) => n > 0));
+    assert.deepEqual(at, [...at].sort((a, b) => a - b));
+    assert.equal(html.split('btn-primary').length - 1, 1);
+    assert.equal(html.match(/<h1>([^<]+)<\/h1>/)[1], html.match(/"name": "([^"]+)"/)[1]);
+    assert.ok(html.indexOf('../skin-v3.css') > html.indexOf('../style.css'));
+    assert.ok(html.indexOf('../screen.js') > 0 && html.indexOf('../screen.js') < html.indexOf('../app/' + t + '.js'));
+    assert.doesNotMatch(html, /app-header|app-main|app-footer/);
+  });
+}
+
+test('pdf: 切り替え → 面（1 行と主のボタン 1 つ）→ 選んだファイルと分け方 → 見本 → 折りたたみの設定 → そのほかの順。選ぶ前は見本を出さない', () => {
+  const html = read('pdf/index.html');
+  const at = ['<main class="v3-make', '<h1>', 'name="p-mode"', 'id="p-result"', 'id="p-big"', 'id="p-sub"', 'class="btn-primary" id="p-go">ファイルを選ぶ<', 'class="v3-set"', 'id="p-files"', 'id="p-range"', 'v3-sample" id="p-sample" aria-label="出来上がり" hidden>', 'id="p-grid"', 'id="p-docs"', 'class="v3-fold"', 'id="p-opt"', 'class="v3-rest"'].map((s) => html.indexOf(s));
+  assert.ok(at.every((n) => n > 0), at.join());
   assert.deepEqual(at, [...at].sort((a, b) => a - b));
   assert.equal(html.split('btn-primary').length - 1, 1);
   assert.equal(html.match(/<h1>([^<]+)<\/h1>/)[1], html.match(/"name": "([^"]+)"/)[1]);
-  assert.ok(html.indexOf('../skin-v3.css') > html.indexOf('../style.css'));
-  assert.ok(html.indexOf('../screen.js') > 0 && html.indexOf('../screen.js') < html.indexOf('../app/zenkaku.js'));
+  assert.ok(html.indexOf('../skin-v3.css') > html.indexOf('../style.css') && html.indexOf('./pdf.css') > html.indexOf('../skin-v3.css'));
+  assert.ok(html.indexOf('../screen.js') > 0 && html.indexOf('../screen.js') < html.indexOf('../app/pdf.js'));
   assert.doesNotMatch(html, /app-header|app-main|app-footer/);
+});
+
+let hasPw = true;
+try { require.resolve('playwright'); } catch (e) { hasPw = false; }
+test('pdf: 本物の画面で、選ぶ → 1 行とボタンが替わる → 保存した PDF・ZIP の中身が 1 行と同じ', { skip: hasPw ? false : 'playwright が無い', timeout: 60000 }, async () => {
+  const { chromium } = require('playwright'), http = require('node:http'), PDFLib = require('../vendor/pdf-lib/pdf-lib.min.js');
+  const ROOT = path.join(__dirname, '..');
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, q.url.split('?')[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const b = await chromium.launch();
+  try {
+    const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })).newPage(), errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.route(/^https:/, (r) => r.abort());
+    await page.goto('http://127.0.0.1:' + srv.address().port + '/pdf/');
+    const face = (big, btn) => page.waitForFunction(([x, y]) => document.getElementById('p-big').textContent === x && document.getElementById('p-go').textContent === y, [big, btn]);
+    const pdf = async (name, n) => { const d = await PDFLib.PDFDocument.create(); for (let i = 0; i < n; i++) d.addPage([300, 400]); return { name, mimeType: 'application/pdf', buffer: Buffer.from(await d.save()) }; };
+    const save = async () => { const [d] = await Promise.all([page.waitForEvent('download'), page.click('#p-go')]); return [d.suggestedFilename(), fs.readFileSync(await d.path())]; };
+    await face('複数の PDF を 1つに', 'ファイルを選ぶ');
+    assert.equal(await page.isVisible('#p-sample'), false);
+    const y = await page.evaluate(() => document.getElementById('p-go').getBoundingClientRect().top);
+    const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#p-go')]);
+    await fc.setFiles([await pdf('a.pdf', 2), await pdf('b.pdf', 3)]);
+    await face('2つを 1つに。5ページ', '保存する');
+    assert.equal(await page.evaluate(() => document.getElementById('p-go').getBoundingClientRect().top), y);
+    const [n1, f1] = await save();
+    assert.equal(n1, 'a_merged.pdf'); assert.equal((await PDFLib.PDFDocument.load(f1)).getPageCount(), 5);
+    await page.check('input[value=split]');
+    await face('5ページ', '保存する'); assert.equal(await page.isDisabled('#p-go'), true);
+    assert.equal(await page.locator('#p-outs li').count(), 0);   // 前に作った物は残さない
+    await page.fill('#p-range', '1-9'); assert.match(await page.textContent('#p-range-err'), /5 ページまで/);
+    await page.fill('#p-range', '1-2, 4'); await face('5ページを 2つに', '保存する');
+    assert.deepEqual(await page.locator('#p-docs .p-no').allTextContents(), ['1', '2', '4']);
+    const [n2, f2] = await save();
+    assert.equal(n2, 'a_split.zip'); assert.equal(f2.readUInt16LE(f2.length - 12), 2);   // ZIP の末尾の記録のファイル数
+    assert.deepEqual(errs, []);
+  } finally { await b.close(); srv.close(); }
 });

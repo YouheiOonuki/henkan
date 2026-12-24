@@ -27,11 +27,11 @@
       partnerCenter: { label: 'Microsoft Learn Partner Center「Excel での CSV エンコードの問題を修正する」', url: 'https://learn.microsoft.com/ja-jp/partner-center/billing/use-the-reconciliation-files', checked: CHECKED, used: 'csv/guide.html の BOM の説明' },
     },
     // 「サンプルを入力」で欄に入れる字（架空。保存しない。ROADMAP 7.241・Q-424）。diff は [元の文章 A, 新しい文章 B]。
-    // 欄が空のときに見せる例も同じ字。json だけは、誤りの場所が見えるように jsonOpen（「]」の前に余分な「,」）を見せる（Q-2247）
+    // 欄が空のときに見せる例も同じ字。json だけは、例が正しい JSON（json）で、「サンプルを入力」は誤りのある字（jsonError。「]」の前に余分な「,」）
     SAMPLES: {
       csv: '品名,数,単価\nりんご,3,120\n"みかん, 小",10,45',
       json: '{"name":"りんご","count":3,"tags":["果物","赤"]}',
-      jsonOpen: '{\n  "name": "りんご",\n  "tags": ["果物", "赤",]\n}',
+      jsonError: '{\n  "name": "りんご",\n  "tags": ["果物", "赤",]\n}',
       zenkaku: 'ＡＢＣ１２３　ｶﾀｶﾅ',
       diff: ['りんご\nみかん\nぶどう', 'りんご\nなし\nぶどう'],
     },

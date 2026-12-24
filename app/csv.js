@@ -14,6 +14,19 @@
   var TAB = function (v) { return v === 'tab' ? '\t' : v; };
   var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.csv], card: $('c-result'), buttons: [$('c-copy'), $('c-save')], update: update });
 
+  // 上端の固定バー（ページの版だけ。面が画面の外にある間、結果の 1 行とコピー）
+  var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'c-copy', jump: 'c-result', text: 'fixbar-text', onClick: copy }) : null;
+  // コピーの知らせは、結果の欄の下と、押したボタンの字の両方に出す
+  var copied = {
+    set textContent(t) {
+      el.msg.textContent = t;
+      var label = t ? t.split('。')[0] : 'コピーする';
+      $('c-copy').textContent = label;
+      if (bar) $('fixbar-do').textContent = label;
+    },
+  };
+  function copy() { if (rawOut()) H.copy(rawOut(), copied); }
+
   function applySettings() {
     var s = S.get();
     form.querySelectorAll('input[name=c-mode]').forEach(function (r) { r.checked = r.value === s.mode; });
@@ -39,13 +52,18 @@
   function render() {
     applySettings();
     ex.mark(!!(last && last.example));
+    draw();
+    $('c-copy').disabled = $('c-save').disabled = !rawOut();
+    if (bar) bar.set(rawOut() ? el.big.textContent : '');
+  }
+  function draw() {
     el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '読めませんでした（' + last.fail + '）。'; return; }
     var r = last, cols = Object.keys(r.widths).map(Number), maxCols = Math.max.apply(null, cols.concat([0]));
     var dname = window.HenkanCsv.NAMES[r.delimiter];
-    el.big.textContent = H.num(r.rowCount) + ' 行 × ' + H.num(maxCols) + ' 列';
-    el.sub.textContent = '区切り: ' + dname + (S.get().delim === 'auto' ? '（自動で判定）' : '') + (encoding ? '・文字コード: ' + encoding : '');
+    el.big.textContent = H.num(r.rowCount) + '行 × ' + H.num(maxCols) + '列';
+    el.sub.textContent = '区切り: ' + dname + (encoding ? '・' + encoding : '');
     var notes = [];
     if (r.error) notes.push(r.error.message + ' その行から後ろは 1 つのフィールドとして読みました。');
     if (cols.length > 1) {
@@ -56,15 +74,15 @@
     r.warnings.slice(0, 5).forEach(function (w) { notes.push(w.message); });
     if (r.warnings.length > 5) notes.push('ほかにも注意が ' + (r.warnings.length - 5) + ' 件あります。');
     el.notes.innerHTML = notes.map(function (n) { return '<li>' + H.esc(n) + '</li>'; }).join('');
-    el.preview.innerHTML = previewTable(r.preview, maxCols);
+    el.preview.innerHTML = previewTable(r.preview, maxCols, r.rowCount);
     H.showOut(el.out, r.text, r.example);
     if (!r.example) window.yzUsed?.();
   }
 
-  function previewTable(rows, width) {
+  function previewTable(rows, width, all) {
     if (!rows.length) return '';
     var n = Math.min(rows.length, 100);
-    var h = '<p class="small">表のプレビュー（先頭 ' + n + ' 行。セルの中の改行はそのまま）</p><div class="preview"><table><tbody>';
+    var h = '<p class="pv-name">表' + (n < all ? '（先頭 ' + n + ' 行）' : '') + '</p><div class="preview"><table><tbody>';
     for (var i = 0; i < n; i++) {
       var r = rows[i], cells = '';
       for (var k = 0; k < width; k++) cells += '<td>' + (k < r.length ? H.esc(r[k]) : '') + '</td>';
@@ -85,7 +103,7 @@
     else return;
     update();
   });
-  $('c-copy').addEventListener('click', function () { if (rawOut()) H.copy(rawOut(), el.msg); });
+  $('c-copy').addEventListener('click', copy);
   $('c-save').addEventListener('click', function () {
     if (!rawOut()) return;
     var s = S.get(), json = s.mode === 'json', tsv = !json && (s.outDelim === 'tab' || (s.outDelim === 'same' && last && last.delimiter === '\t'));

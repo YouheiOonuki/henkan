@@ -208,11 +208,50 @@ fieldset.plain legend { font-weight: 700; margin-bottom: var(--sp-1); }
 .field select.wide { max-width: 100%; }
 
 /* 全角・半角・かな（v3 の画面と、1 ファイル版の両方で使う） */
-.v3-sample > label { display: block; font-weight: 700; margin-bottom: var(--sp-1); }
+:is(.v3-sample, .v3-sample > div) > label:not(.inline-check) { display: block; font-weight: 700; margin-bottom: var(--sp-1); }
 .v3-sample > .btn-row { align-items: center; }
 .v3-sample > .btn-row > .small { margin: 0; }
 .app-main .v3-out .btn-primary { margin-top: var(--sp-3); }
-@media (min-width: 800px) { .v3-make #k-out { min-height: 20rem; } }
+@media (min-width: 800px) { .v3-make :is(#k-out, #j-out) { min-height: 20rem; } .v3-make #c-out { min-height: 12rem; } }
+/* CSV・JSON（同じく両方で使う）: 面の補足は 1 行（打つ間に入力欄が動かない。長い理由は見本の欄に全部出す） */
+.v3-make .v3-by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html .v3-make .v3-fold .card.v3-opt[open] { padding-bottom: 20px; }
+.v3-mode { margin-top: var(--sp-3); }
+.flabel { font-weight: 700; }
+.pv-name { font-weight: 700; }
+.v3-sample > .notes { margin: 0 0 var(--sp-3); }
+.v3-sample > .notes:empty { display: none; }
+.v3-sample .err-box { margin: 0 0 var(--sp-4); }
+.v3-sample .preview { margin: var(--sp-1) 0 var(--sp-4); background: var(--card); }
+/* 出力の形: 選んだ物を塗る（3 つでも幅 320 に入る） */
+.v3-make :is(.v3-mode, .view-row) .seg { position: relative; }
+.v3-make :is(.v3-mode, .view-row) .seg input { position: absolute; opacity: 0; }
+.v3-make :is(.v3-mode, .view-row) .seg label { flex: 1 1 auto; justify-content: center; border: 0; padding: 0 10px; font-weight: 700; }
+.v3-make :is(.v3-mode, .view-row) .seg label + label { border-left: 1px solid var(--input-border); }
+.v3-make :is(.v3-mode, .view-row) .seg label:has(input:checked) { background: var(--text); color: var(--bg); }
+.v3-make :is(.v3-mode, .view-row) .seg:has(input:focus-visible) { outline: 4px solid var(--focus-ring); outline-offset: 2px; }
+@media (min-width: 800px) { .v3-make :is(.v3-mode, .view-row) .seg label { padding: 0 16px; } }
+@media (max-width: 359.98px) { .v3-make :is(.v3-mode, .view-row) .seg label { padding: 0 4px; font-size: 16px; } }
+@media (forced-colors: active) { .v3-make :is(.v3-mode, .view-row) .seg label:has(input:checked) { forced-color-adjust: none; background: SelectedItem; color: SelectedItemText; } }
+@media (max-width: 799.98px) { .v3-make .v3-mode { grid-template-columns: minmax(0, 1fr); } .v3-make .preview { max-height: 16rem; } }
+
+/* 差分（入力が 2 つ）: 入力は横に並べ、違いは下に幅いっぱい。長い違いは枠の中で送る（下の設定まで届く） */
+.v3-sample .view-row { margin: 0 0 var(--sp-3); }
+.v3-sample .view-row .small { margin: 0; }
+.v3-sample :is(.diff-scroll, pre.char) { background: var(--card); }
+.pair + .btn-row { margin: 0; }
+.pair + .btn-row .sample-btn { margin: 0; }
+@media screen {
+  .v3-make .diff-scroll { max-height: 70vh; overflow-y: auto; }
+  .v3-make table.diff thead th { position: sticky; top: 0; }
+  .v3-make.v3-two .v3-sample { min-height: 14rem; }
+}
+@media screen and (min-width: 800px) {
+  .v3-make.v3-two { grid-template-columns: minmax(0, 1fr); }
+  .v3-make.v3-two :is(.v3-set, .v3-fold, .v3-rest) { padding-right: var(--gut); }
+  .v3-make.v3-two .v3-set { padding-bottom: 20px; }
+  .v3-make.v3-two .v3-sample { grid-column: 1; grid-row: auto; padding: 20px var(--gut) 28px; }
+}
 
 /* 差分の表 */
 .diff-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); margin-top: var(--sp-2); }
@@ -282,199 +321,234 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
 <main class="app-main app-wide">
 <section class="tab-panel" id="tab-diff" role="tabpanel" aria-labelledby="tabbtn-diff">
     <form id="d-form" autocomplete="off" onsubmit="return false">
-      <fieldset class="card req">
-        <legend>比べる 2 つの文章</legend>
-        <div class="pair">
-          <div class="field">
-            <div class="label-row"><label for="d-a">元の文章（A）</label><button type="button" class="btn" id="d-a-file">ファイルを開く</button></div>
-            <textarea id="d-a" class="io" rows="7" spellcheck="false"></textarea>
-          </div>
-          <div class="field">
-            <div class="label-row"><label for="d-b">新しい文章（B）</label><button type="button" class="btn" id="d-b-file">ファイルを開く</button></div>
-            <textarea id="d-b" class="io" rows="7" spellcheck="false"></textarea>
-          </div>
+      <!-- 面: 違いの数・主のボタン 1 つ -->
+      <section class="card v3-out" id="d-result" tabindex="-1" aria-label="結果">
+        <div class="v3-say2" aria-live="polite">
+          <p class="v3-made result-big" id="d-big">—</p>
+          <p class="v3-by" id="d-sub"></p>
         </div>
-        <button type="button" class="btn sample-btn" id="d-sample">サンプルを入力</button>
-      </fieldset>
+        <button type="button" class="btn-primary" id="d-copy">差分をコピー（diff -u）</button>
+      </section>
 
-      <section class="card result-card" id="d-result" tabindex="-1" aria-labelledby="d-h-result">
-        <h2 id="d-h-result">違い</h2>
-        <div aria-live="polite">
-          <p class="result-big" id="d-big">—</p>
-          <p class="result-sub" id="d-sub"></p>
-        </div>
-        <div class="view-row" id="d-view-row" hidden>
+      <!-- 比べる 2 つ -->
+      <div class="v3-set">
+        <fieldset class="card req">
+          <legend class="visually-hidden">比べる 2 つの文章</legend>
+          <div class="pair">
+            <div class="field">
+              <div class="label-row"><label for="d-a">元の文章（A）</label><button type="button" class="btn" id="d-a-file">ファイルを開く</button></div>
+              <textarea id="d-a" class="io" rows="5" spellcheck="false"></textarea>
+            </div>
+            <div class="field">
+              <div class="label-row"><label for="d-b">新しい文章（B）</label><button type="button" class="btn" id="d-b-file">ファイルを開く</button></div>
+              <textarea id="d-b" class="io" rows="5" spellcheck="false"></textarea>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn sample-btn" id="d-sample">サンプルを入力</button>
+            <button type="button" class="btn" id="d-swap">A と B を入れ替える</button>
+          </div>
+        </fieldset>
+      </div>
+
+      <!-- 違い -->
+      <section class="card v3-sample" aria-label="違い">
+        <div class="view-row">
           <span class="seg" role="group" aria-label="表示">
             <label><input type="radio" name="d-view" value="split"> 左右に並べる</label>
             <label><input type="radio" name="d-view" value="unified"> 1 列</label>
           </span>
           <label class="inline-check" id="d-all-label"><input type="checkbox" id="d-all"> 同じ行もすべて出す</label>
         </div>
+        <ul class="notes" id="d-notes"></ul>
         <div id="d-out" class="diff-out"></div>
-        <div class="btn-row" id="d-actions" hidden>
-          <button type="button" class="btn" id="d-copy-unified">unified 形式でコピー</button>
-          <button type="button" class="btn" id="d-swap">A と B を入れ替える</button>
-        </div>
         <p class="small" id="d-msg" aria-live="polite"></p>
       </section>
 
-      <div class="opts">
-        <details class="card opt" id="d-opt">
-          <summary>比べ方: <span class="opt-state">行単位</span></summary>
-          <fieldset class="plain">
-            <legend>単位</legend>
-            <label class="inline-check"><input type="radio" name="d-unit" value="line"> 行（行の中の違う字も色分け）</label>
-            <label class="inline-check"><input type="radio" name="d-unit" value="char"> 文字（改行の少ない文章に）</label>
-          </fieldset>
-          <fieldset class="plain">
-            <legend>同じとみなす違い</legend>
-            <label class="inline-check"><input type="checkbox" id="d-space"> 空白（全角スペース・タブを含む）</label>
-            <label class="inline-check"><input type="checkbox" id="d-case"> 英字の大文字・小文字</label>
-            <label class="inline-check"><input type="checkbox" id="d-width"> 全角・半角（ＡとA、ｶﾞとガ）</label>
-          </fieldset>
-          <p class="small">改行コード（CRLF と LF）と、最後の行の改行の有無は比べません（違うときは結果の下に書きます）。</p>
-        </details>
+      <!-- 折りたたみの設定 -->
+      <div class="v3-fold">
+        <div class="opts v3-opts">
+          <details class="card opt v3-opt" id="d-opt">
+            <summary>比べ方 <span class="opt-state">行単位</span></summary>
+            <fieldset class="plain">
+              <legend>単位</legend>
+              <label class="inline-check"><input type="radio" name="d-unit" value="line"> 行（行の中の違う字も色分け）</label>
+              <label class="inline-check"><input type="radio" name="d-unit" value="char"> 文字（改行の少ない文章に）</label>
+            </fieldset>
+            <fieldset class="plain">
+              <legend>同じとみなす違い</legend>
+              <label class="inline-check"><input type="checkbox" id="d-space"> 空白（全角スペース・タブを含む）</label>
+              <label class="inline-check"><input type="checkbox" id="d-case"> 英字の大文字・小文字</label>
+              <label class="inline-check"><input type="checkbox" id="d-width"> 全角・半角（ＡとA、ｶﾞとガ）</label>
+            </fieldset>
+            <p class="small">改行コード（CRLF と LF）と、最後の行の改行の有無は比べません（違うときは違いの上に書きます）。</p>
+          </details>
+        </div>
       </div>
     </form>
 </section>
 <section class="tab-panel" id="tab-json" role="tabpanel" aria-labelledby="tabbtn-json" hidden>
     <form id="j-form" autocomplete="off" onsubmit="return false">
-      <fieldset class="card req">
-        <legend>JSON</legend>
-        <div class="field">
-          <div class="label-row"><label for="j-in">入力（JSON）</label><button type="button" class="btn" id="j-file">ファイルを開く</button></div>
-          <textarea id="j-in" class="io" rows="9" spellcheck="false" data-accept=".json,.txt,application/json,text/plain"></textarea>
-          <button type="button" class="btn sample-btn" id="j-sample">サンプルを入力</button>
+      <!-- 面: 正しいか、誤りの行と列・主のボタン 1 つ -->
+      <section class="card v3-out" id="j-result" tabindex="-1" aria-label="結果">
+        <div class="v3-say2" aria-live="polite">
+          <p class="v3-made result-big" id="j-big">—</p>
+          <p class="v3-by" id="j-sub"></p>
         </div>
-      </fieldset>
-
-      <section class="card result-card" id="j-result" tabindex="-1" aria-labelledby="j-h-result">
-        <h2 id="j-h-result">結果</h2>
-        <div aria-live="polite">
-          <p class="result-big" id="j-big">—</p>
-          <p class="result-sub" id="j-sub"></p>
-        </div>
-        <div id="j-err"></div>
-        <ul class="notes" id="j-notes"></ul>
-        <div class="view-row">
-          <span class="seg" role="group" aria-label="出力の形">
-            <label><input type="radio" name="j-mode" value="pretty"> 整形</label>
-            <label><input type="radio" name="j-mode" value="min"> 1 行に圧縮</label>
-            <label><input type="radio" name="j-mode" value="csv"> CSV にする</label>
-          </span>
-        </div>
-        <label for="j-out" class="small">出力</label>
-        <textarea id="j-out" class="io out" rows="9" spellcheck="false" readonly></textarea>
-        <div id="j-preview"></div>
-        <div class="btn-row">
-          <button type="button" class="btn" id="j-copy">コピー</button>
-          <button type="button" class="btn" id="j-save">ファイルに保存</button>
-        </div>
-        <p class="small" id="j-msg" aria-live="polite"></p>
+        <button type="button" class="btn-primary" id="j-copy">コピーする</button>
       </section>
 
-      <div class="opts">
-        <details class="card opt" id="j-opt">
-          <summary>整え方: <span class="opt-state">字下げ 2</span></summary>
-          <div class="select-row">
-            <div class="field">
-              <label for="j-indent">字下げ</label>
-              <select id="j-indent">
-                <option value="2">スペース 2 つ</option>
-                <option value="4">スペース 4 つ</option>
-                <option value="tab">タブ</option>
-              </select>
-            </div>
+      <!-- 主な入力 -->
+      <div class="v3-set">
+        <fieldset class="card req">
+          <legend class="visually-hidden">入力</legend>
+          <div class="field">
+            <div class="label-row"><label for="j-in">JSON</label><button type="button" class="btn" id="j-file">ファイルを開く</button></div>
+            <textarea id="j-in" class="io" rows="5" spellcheck="false" data-accept=".json,.txt,application/json,text/plain"></textarea>
+            <button type="button" class="btn sample-btn" id="j-sample">サンプルを入力</button>
           </div>
-          <label class="inline-check"><input type="checkbox" id="j-sort"> 名前（キー）を並べ替える（文字コードの順）</label>
-          <fieldset class="plain">
-            <legend>CSV にするとき</legend>
-            <label class="inline-check"><input type="checkbox" id="j-bom"> 保存するファイルに BOM を付ける（Excel で文字化けしないように）</label>
-            <label class="inline-check"><input type="checkbox" id="j-tab"> 区切りをタブにする</label>
-          </fieldset>
-          <p class="small">数と文字列は書いてあったとおりに出します（12345678901234567890 や 1.10 も変えません）。</p>
-        </details>
+          <div class="v3-f v3-mode">
+            <span class="flabel" id="j-mode-h">出力の形</span>
+            <span class="seg" role="group" aria-labelledby="j-mode-h">
+              <label><input type="radio" name="j-mode" value="pretty"> 整形</label>
+              <label><input type="radio" name="j-mode" value="min"> 1 行に圧縮</label>
+              <label><input type="radio" name="j-mode" value="csv"> CSV にする</label>
+            </span>
+          </div>
+        </fieldset>
+      </div>
+
+      <!-- 出来上がりの見本 -->
+      <section class="card v3-sample">
+        <div id="j-err"></div>
+        <ul class="notes" id="j-notes"></ul>
+        <div id="j-preview"></div>
+        <div id="j-outbox">
+          <label for="j-out">出力</label>
+          <textarea id="j-out" class="io out" rows="5" spellcheck="false" readonly></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="j-save">ファイルに保存</button>
+          <p class="small" id="j-msg" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- 折りたたみの設定 -->
+      <div class="v3-fold">
+        <div class="opts v3-opts">
+          <details class="card opt v3-opt" id="j-opt">
+            <summary>整え方 <span class="opt-state">字下げ 2</span></summary>
+            <div class="select-row">
+              <div class="field">
+                <label for="j-indent">字下げ</label>
+                <select id="j-indent">
+                  <option value="2">スペース 2 つ</option>
+                  <option value="4">スペース 4 つ</option>
+                  <option value="tab">タブ</option>
+                </select>
+              </div>
+            </div>
+            <label class="inline-check"><input type="checkbox" id="j-sort"> 名前（キー）を並べ替える（文字コードの順）</label>
+            <fieldset class="plain">
+              <legend>CSV にするとき</legend>
+              <label class="inline-check"><input type="checkbox" id="j-bom"> 保存するファイルに BOM を付ける（Excel で文字化けしないように）</label>
+              <label class="inline-check"><input type="checkbox" id="j-tab"> 区切りをタブにする</label>
+            </fieldset>
+            <p class="small">数と文字列は書いてあったとおりに出します（12345678901234567890 や 1.10 も変えません）。</p>
+          </details>
+        </div>
       </div>
     </form>
 </section>
 <section class="tab-panel" id="tab-csv" role="tabpanel" aria-labelledby="tabbtn-csv" hidden>
     <form id="c-form" autocomplete="off" onsubmit="return false">
-      <fieldset class="card req">
-        <legend>CSV</legend>
-        <div class="field">
-          <div class="label-row"><label for="c-in">入力（CSV）</label><button type="button" class="btn" id="c-file">ファイルを開く</button></div>
-          <textarea id="c-in" class="io" rows="9" spellcheck="false" data-accept=".csv,.tsv,.txt,text/csv,text/plain"></textarea>
-          <button type="button" class="btn sample-btn" id="c-sample">サンプルを入力</button>
+      <!-- 面: 行と列の数・区切り・主のボタン 1 つ -->
+      <section class="card v3-out" id="c-result" tabindex="-1" aria-label="結果">
+        <div class="v3-say2" aria-live="polite">
+          <p class="v3-made result-big" id="c-big">—</p>
+          <p class="v3-by" id="c-sub"></p>
         </div>
-      </fieldset>
-
-      <section class="card result-card" id="c-result" tabindex="-1" aria-labelledby="c-h-result">
-        <h2 id="c-h-result">結果</h2>
-        <div aria-live="polite">
-          <p class="result-big" id="c-big">—</p>
-          <p class="result-sub" id="c-sub"></p>
-        </div>
-        <ul class="notes" id="c-notes"></ul>
-        <div id="c-preview"></div>
-        <div class="view-row">
-          <span class="seg" role="group" aria-label="出力の形">
-            <label><input type="radio" name="c-mode" value="csv"> CSV に整える</label>
-            <label><input type="radio" name="c-mode" value="json"> JSON にする</label>
-          </span>
-        </div>
-        <label for="c-out" class="small">出力</label>
-        <textarea id="c-out" class="io out" rows="8" spellcheck="false" readonly></textarea>
-        <div class="btn-row">
-          <button type="button" class="btn" id="c-copy">コピー</button>
-          <button type="button" class="btn" id="c-save">ファイルに保存</button>
-        </div>
-        <p class="small" id="c-msg" aria-live="polite"></p>
+        <button type="button" class="btn-primary" id="c-copy">コピーする</button>
       </section>
 
-      <div class="opts">
-        <details class="card opt" id="c-opt">
-          <summary>読み方・書き方: <span class="opt-state">区切りは自動</span></summary>
-          <div class="select-row">
-            <div class="field">
-              <label for="c-delim">入力の区切り</label>
-              <select id="c-delim">
-                <option value="auto">自動で見分ける</option>
-                <option value=",">カンマ（,）</option>
-                <option value="tab">タブ</option>
-                <option value=";">セミコロン（;）</option>
-                <option value="|">縦棒（|）</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="c-outdelim">出力の区切り</label>
-              <select id="c-outdelim">
-                <option value=",">カンマ（,）</option>
-                <option value="tab">タブ</option>
-                <option value="same">入力と同じ</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="c-quote">「"」で囲む</label>
-              <select id="c-quote">
-                <option value="auto">必要なときだけ</option>
-                <option value="all">すべて</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="c-eol">改行</label>
-              <select id="c-eol">
-                <option value="crlf">CRLF（Windows・Excel）</option>
-                <option value="lf">LF</option>
-              </select>
-            </div>
+      <!-- 主な入力 -->
+      <div class="v3-set">
+        <fieldset class="card req">
+          <legend class="visually-hidden">入力</legend>
+          <div class="field">
+            <div class="label-row"><label for="c-in">CSV</label><button type="button" class="btn" id="c-file">ファイルを開く</button></div>
+            <textarea id="c-in" class="io" rows="5" spellcheck="false" data-accept=".csv,.tsv,.txt,text/csv,text/plain"></textarea>
+            <button type="button" class="btn sample-btn" id="c-sample">サンプルを入力</button>
           </div>
-          <label class="inline-check"><input type="checkbox" id="c-bom"> 保存するファイルに BOM を付ける（Excel で文字化けしないように）</label>
-          <fieldset class="plain">
-            <legend>JSON にするとき</legend>
-            <label class="inline-check"><input type="checkbox" id="c-header"> 1 行目を名前（見出し）にする</label>
-            <label class="inline-check"><input type="checkbox" id="c-numbers"> 数字を数にする（0 で始まるものは文字のまま）</label>
-          </fieldset>
-        </details>
+          <div class="v3-f v3-mode">
+            <span class="flabel" id="c-mode-h">出力の形</span>
+            <span class="seg" role="group" aria-labelledby="c-mode-h">
+              <label><input type="radio" name="c-mode" value="csv"> CSV に整える</label>
+              <label><input type="radio" name="c-mode" value="json"> JSON にする</label>
+            </span>
+          </div>
+        </fieldset>
+      </div>
+
+      <!-- 出来上がりの見本 -->
+      <section class="card v3-sample">
+        <ul class="notes" id="c-notes"></ul>
+        <div id="c-preview"></div>
+        <label for="c-out">出力</label>
+        <textarea id="c-out" class="io out" rows="5" spellcheck="false" readonly></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn" id="c-save">ファイルに保存</button>
+          <p class="small" id="c-msg" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- 折りたたみの設定 -->
+      <div class="v3-fold">
+        <div class="opts v3-opts">
+          <details class="card opt v3-opt" id="c-opt">
+            <summary>読み方・書き方 <span class="opt-state">区切りは自動</span></summary>
+            <div class="select-row">
+              <div class="field">
+                <label for="c-delim">入力の区切り</label>
+                <select id="c-delim">
+                  <option value="auto">自動で見分ける</option>
+                  <option value=",">カンマ（,）</option>
+                  <option value="tab">タブ</option>
+                  <option value=";">セミコロン（;）</option>
+                  <option value="|">縦棒（|）</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="c-outdelim">出力の区切り</label>
+                <select id="c-outdelim">
+                  <option value=",">カンマ（,）</option>
+                  <option value="tab">タブ</option>
+                  <option value="same">入力と同じ</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="c-quote">「"」で囲む</label>
+                <select id="c-quote">
+                  <option value="auto">必要なときだけ</option>
+                  <option value="all">すべて</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="c-eol">改行</label>
+                <select id="c-eol">
+                  <option value="crlf">CRLF（Windows・Excel）</option>
+                  <option value="lf">LF</option>
+                </select>
+              </div>
+            </div>
+            <label class="inline-check"><input type="checkbox" id="c-bom"> 保存するファイルに BOM を付ける（Excel で文字化けしないように）</label>
+            <fieldset class="plain">
+              <legend>JSON にするとき</legend>
+              <label class="inline-check"><input type="checkbox" id="c-header"> 1 行目を名前（見出し）にする</label>
+              <label class="inline-check"><input type="checkbox" id="c-numbers"> 数字を数にする（0 で始まるものは文字のまま）</label>
+            </fieldset>
+          </details>
+        </div>
       </div>
     </form>
 </section>
@@ -1594,7 +1668,7 @@ self.onmessage = function (e) {
 </script>
 <script>
 // ---- constants.js の SAMPLES（サンプルを入力・欄が空のときの例） ----
-window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"みかん, 小\",10,45","json":"{\"name\":\"りんご\",\"count\":3,\"tags\":[\"果物\",\"赤\"]}","jsonOpen":"{\n  \"name\": \"りんご\",\n  \"tags\": [\"果物\", \"赤\",]\n}","zenkaku":"ＡＢＣ１２３　ｶﾀｶﾅ","diff":["りんご\nみかん\nぶどう","りんご\nなし\nぶどう"]} };
+window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"みかん, 小\",10,45","json":"{\"name\":\"りんご\",\"count\":3,\"tags\":[\"果物\",\"赤\"]}","jsonError":"{\n  \"name\": \"りんご\",\n  \"tags\": [\"果物\", \"赤\",]\n}","zenkaku":"ＡＢＣ１２３　ｶﾀｶﾅ","diff":["りんご\nみかん\nぶどう","りんご\nなし\nぶどう"]} };
 // ---- lib/kana.js ----
 // ===========================
 // 全角・半角・かなの変換（画面から切り離した純粋関数。DOM に触らない）
@@ -2917,10 +2991,28 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var form = document.getElementById('d-form');
   if (!form) return;
   var H = window.Henkan, $ = function (id) { return document.getElementById(id); };
-  var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), msg: $('d-msg'), viewRow: $('d-view-row'), actions: $('d-actions'), all: $('d-all') };
+  var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), notes: $('d-notes'), msg: $('d-msg'), all: $('d-all') };
   var S = H.settings('diff', { unit: 'line', space: false, caseless: false, width: false, view: '', all: false });
   var run = H.runner(), last = null, shownRows = 0, ROWS = 2000;
-  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [], update: update });
+  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [$('d-copy')], update: update });
+
+  // 上端の固定バー（ページの版だけ。面が画面の外にある間、違いの数とコピー）
+  var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'd-copy', jump: 'd-result', text: 'fixbar-text', onClick: copy }) : null;
+  // コピーの知らせは、違いの表の下と、押したボタンの字の両方に出す
+  var copied = {
+    set textContent(t) {
+      el.msg.textContent = t;
+      var label = t ? t.split('。')[0] : 'コピーする';
+      $('d-copy').textContent = label;
+      if (bar) $('fixbar-do').textContent = label;
+    },
+  };
+  // コピーできるのは、本人の字に違いがある時だけ
+  function canCopy() { return !!last && !last.example && !last.error && last.add + last.del > 0; }
+  function copy() {
+    if (!canCopy()) return;
+    run.run('unified', [H.val(el.a), H.val(el.b), opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, copied); }, function () {});
+  }
 
   function opts() { var s = S.get(); return { space: s.space, caseless: s.caseless, width: s.width }; }
   function view() { var v = S.get().view; return v || (window.innerWidth >= 760 ? 'split' : 'unified'); }
@@ -2943,12 +3035,12 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     leave();
     if (v.example) { last = ex.run(op, [a, b, opts()]); shownRows = ROWS; render(); return; }
     if (s.unit === 'char' && (a.length > 200000 || b.length > 200000)) {
-      last = { error: '文字単位で比べられるのは 1 つ 20 万字までです。長い文章は「比べ方」で行単位にしてください。' }; render(); return;
+      last = { error: '文字単位は 1つ 20万字までです', hint: '長い文章は「比べ方」で行単位にしてください。' }; render(); return;
     }
     el.sub.textContent = '比べています…（' + H.size(a.length + b.length) + '）';
     run.run(op, [a, b, opts()]).then(function (r) { if (ex.view().example) return; last = r; shownRows = ROWS; render(); }, function (e) {
       if (e && e.cancelled) return;
-      last = { error: '比べられませんでした（' + (e && e.message || e) + '）。' }; render();
+      last = { error: '比べられませんでした', hint: String(e && e.message || e) }; render();
     });
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.a).length + H.val(el.b).length); });
@@ -2956,30 +3048,32 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   function render() {
     applySettings();
     ex.mark(!!(last && last.example));
-    el.out.innerHTML = ''; el.msg.textContent = '';
-    el.viewRow.hidden = el.actions.hidden = true;
+    draw();
+    $('d-copy').disabled = !canCopy();
+    $('d-swap').disabled = ex.view().example;
+    el.big.setAttribute('data-len', el.big.textContent.length > 14 ? 'l' : el.big.textContent.length > 11 ? 'm' : 's');
+    if (bar) bar.set(canCopy() ? el.big.textContent : '');
+  }
+  function draw() {
+    el.out.innerHTML = ''; el.notes.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; return; }
-    if (last.error) { el.big.textContent = '—'; el.sub.textContent = last.error; return; }
-    var r = last, notes = [];
+    if (last.error) { el.big.textContent = '—'; el.sub.textContent = last.error; el.notes.innerHTML = '<li>' + H.esc(last.hint) + '</li>'; return; }
+    var r = last, notes = [], changed = r.add + r.del;
     if (r.mode === 'line') {
       var n = r.hunks.filter(function (h) { return h.t === 'ch'; }).length;
-      el.big.textContent = n ? H.num(n) + ' か所が違います' : '違いはありません';
-      el.sub.textContent = '削除 ' + H.num(r.del) + ' 行・追加 ' + H.num(r.add) + ' 行・同じ ' + H.num(r.same) + ' 行（A ' + H.num(r.linesA.length) + ' 行、B ' + H.num(r.linesB.length) + ' 行）';
+      el.big.textContent = n ? H.num(n) + 'か所が違います' : '違いはありません';
+      el.sub.textContent = '削除 ' + H.num(r.del) + '行・追加 ' + H.num(r.add) + '行・同じ ' + H.num(r.same) + '行';
       if (r.eolA !== r.eolB && r.eolA !== 'なし' && r.eolB !== 'なし') notes.push('改行コードが違います（A: ' + r.eolA + '、B: ' + r.eolB + '）。');
       if (r.finalEolA !== r.finalEolB && r.linesA.length && r.linesB.length) notes.push('最後の行の後ろの改行が、' + (r.finalEolA ? 'B' : 'A') + ' にはありません。');
-      if (n) el.out.innerHTML = r.hunks.length ? lineHtml(r) : '';
-      el.actions.hidden = !n || !!r.example; el.viewRow.hidden = !n;
-      $('d-copy-unified').hidden = false; $('d-all-label').hidden = false;
+      el.out.innerHTML = r.hunks.length ? lineHtml(r) : '';
     } else {
-      var changed = r.add + r.del;
-      el.big.textContent = changed ? '削除 ' + H.num(r.del) + ' 字・追加 ' + H.num(r.add) + ' 字' : '違いはありません';
-      el.sub.textContent = '同じ ' + H.num(r.same) + ' 字（A ' + H.num(r.lenA) + ' 字、B ' + H.num(r.lenB) + ' 字）';
-      if (changed) el.out.innerHTML = charHtml(r);
-      el.actions.hidden = !changed || !!r.example; el.viewRow.hidden = !changed;
-      $('d-copy-unified').hidden = true; $('d-all-label').hidden = true;
+      el.big.textContent = changed ? '削除 ' + H.num(r.del) + '字・追加 ' + H.num(r.add) + '字' : '違いはありません';
+      el.sub.textContent = '同じ ' + H.num(r.same) + '字';
+      el.out.innerHTML = charHtml(r);
     }
+    $('d-all-label').hidden = r.mode !== 'line';
     if (r.approx) notes.push('違いが多いため、途中から速さを優先して分けました。最短の分け方ではない所があります。');
-    if (notes.length) el.msg.textContent = notes.join(' ');
+    el.notes.innerHTML = notes.map(function (t) { return '<li>' + H.esc(t) + '</li>'; }).join('');
     if (!r.example) window.yzUsed?.();
   }
 
@@ -3050,9 +3144,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   });
   el.out.addEventListener('click', function (e) { if (e.target.id === 'd-more') { shownRows += ROWS; render(); } });
   $('d-swap').addEventListener('click', function () { var t = H.val(el.a); H.setRaw(el.a, H.val(el.b)); H.setRaw(el.b, t); update(); });
-  $('d-copy-unified').addEventListener('click', function () {
-    run.run('unified', [H.val(el.a), H.val(el.b), opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, el.msg); }, function () {});
-  });
+  $('d-copy').addEventListener('click', copy);
   update();   // 欄が空なら例
 })();
 
@@ -3070,7 +3162,20 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
   function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
   var run = H.runner(), last = null;
-  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.jsonOpen], card: $('j-result'), buttons: [$('j-copy'), $('j-save')], update: update });
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.json], card: $('j-result'), buttons: [$('j-copy'), $('j-save')], update: update });
+
+  // 上端の固定バー（ページの版だけ。面が画面の外にある間、結果の 1 行とコピー）
+  var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'j-copy', jump: 'j-result', text: 'fixbar-text', onClick: copy }) : null;
+  // コピーの知らせは、結果の欄の下と、押したボタンの字の両方に出す
+  var copied = {
+    set textContent(t) {
+      el.msg.textContent = t;
+      var label = t ? t.split('。')[0] : 'コピーする';
+      $('j-copy').textContent = label;
+      if (bar) $('fixbar-do').textContent = label;
+    },
+  };
+  function copy() { if (rawOut()) H.copy(rawOut(), copied); }
 
   function applySettings() {
     var s = S.get();
@@ -3122,20 +3227,26 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   function render() {
     applySettings();
     ex.mark(!!(last && last.example));
+    draw();
+    $('j-copy').disabled = $('j-save').disabled = !rawOut();
+    $('j-outbox').hidden = !!last && !last.ok;   // 誤りの間は、出力が無い
+    if (bar) bar.set(rawOut() ? el.big.textContent : '');
+  }
+  function draw() {
     el.err.innerHTML = ''; el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (!last.ok) {
       var e = last.error;
-      el.big.textContent = e.line ? e.line + ' 行 ' + e.col + ' 文字目に誤り' : '読めませんでした';
+      el.big.textContent = e.line ? e.line + '行 ' + e.col + '文字目に誤り' : '読めませんでした';
       el.sub.textContent = e.message;
       H.showOut(el.out, '');
-      if (e.line) el.err.innerHTML = '<div class="err-box">' + (e.hint ? H.esc(e.hint) : '') + '<pre>' + H.esc(around(ex.view().texts[0], e)) + '</pre>' +
-        (last.example ? '' : '<button type="button" class="btn" id="j-goto">入力欄のその位置へ</button>') + '</div>';
+      if (e.line) el.err.innerHTML = '<div class="err-box"><p><b>' + H.esc(e.message) + '</b></p>' + (e.hint ? '<p>' + H.esc(e.hint) + '</p>' : '') + '<pre>' + H.esc(around(ex.view().texts[0], e)) + '</pre>' +
+        '<button type="button" class="btn" id="j-goto">入力欄のその位置へ</button></div>';
       return;
     }
     var st = last.stats, kind = { obj: 'オブジェクト', arr: '配列', str: '文字列', num: '数', lit: '値' }[st.kind];
     el.big.textContent = '正しい JSON です';
-    el.sub.textContent = '一番外は' + kind + '・値 ' + H.num(st.count) + ' 個・入れ子 ' + st.depth + ' 段';
+    el.sub.textContent = kind + '・値 ' + H.num(st.count) + '個・入れ子 ' + st.depth + '段';
     var notes = [];
     if (last.bom) notes.push('先頭に BOM（U+FEFF）がありました。出力には付けていません（RFC 8259 は付けないことを求めています）。');
     if (last.dupCount) notes.push('同じ名前（キー）が ' + H.num(last.dupCount) + ' か所で重なっています（例: ' + last.dupKeys.slice(0, 3).map(function (d) { return '「' + d.key + '」' + d.line + ' 行'; }).join('、') + '）。多くのプログラムは後ろの値だけを使います。');
@@ -3144,7 +3255,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
       if (last.tableError) notes.push(last.tableError);
       else {
         notes.push(H.num(last.rows) + ' 行 × ' + H.num(last.cols) + ' 列の表にしました' + (last.header ? '（1 行目は名前。入れ子は「親.子」の列、配列は JSON のまま）' : '') + '。');
-        el.preview.innerHTML = previewTable(last.preview, last.header);
+        el.preview.innerHTML = previewTable(last.preview, last.header, last.rows);
       }
     }
     el.notes.innerHTML = notes.map(function (n) { return '<li>' + H.esc(n) + '</li>'; }).join('');
@@ -3152,10 +3263,10 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     if (!last.example) window.yzUsed?.();
   }
 
-  function previewTable(rows, header) {
+  function previewTable(rows, header, all) {
     if (!rows || !rows.length) return '';
     var head = header ? rows[0] : null, body = header ? rows.slice(1) : rows;
-    var h = '<p class="small">表のプレビュー（先頭 ' + Math.min(body.length, 50) + ' 行）</p><div class="preview"><table>';
+    var h = '<p class="pv-name">表' + (all > 50 ? '（先頭 50 行）' : '') + '</p><div class="preview"><table>';
     if (head) h += '<thead><tr><th class="rn"></th>' + head.map(function (c) { return '<th>' + H.esc(c) + '</th>'; }).join('') + '</tr></thead>';
     h += '<tbody>' + body.slice(0, 50).map(function (r, i) { return '<tr><td class="rn">' + (i + 1) + '</td>' + r.map(function (c) { return '<td>' + H.esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     return h;
@@ -3164,7 +3275,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   H.attachFile(el.input, $('j-file'), function (name, enc) { update(); el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; });
   el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
-  H.sample($('j-sample'), [el.input], [window.Constants.SAMPLES.json]);
+  H.sample($('j-sample'), [el.input], [window.Constants.SAMPLES.jsonError]);
   form.addEventListener('change', function (e) {
     var t = e.target;
     if (t.name === 'j-mode') S.set({ mode: t.value });
@@ -3183,7 +3294,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     var lh = parseFloat(getComputedStyle(el.input).lineHeight) || 20;
     el.input.scrollTop = Math.max(0, (last.error.line - 3) * lh);
   });
-  $('j-copy').addEventListener('click', function () { if (rawOut()) H.copy(rawOut(), el.msg); });
+  $('j-copy').addEventListener('click', copy);
   $('j-save').addEventListener('click', function () {
     if (!rawOut()) return;
     var s = S.get(), csv = s.mode === 'csv';
@@ -3210,6 +3321,19 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var TAB = function (v) { return v === 'tab' ? '\t' : v; };
   var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.csv], card: $('c-result'), buttons: [$('c-copy'), $('c-save')], update: update });
 
+  // 上端の固定バー（ページの版だけ。面が画面の外にある間、結果の 1 行とコピー）
+  var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'c-copy', jump: 'c-result', text: 'fixbar-text', onClick: copy }) : null;
+  // コピーの知らせは、結果の欄の下と、押したボタンの字の両方に出す
+  var copied = {
+    set textContent(t) {
+      el.msg.textContent = t;
+      var label = t ? t.split('。')[0] : 'コピーする';
+      $('c-copy').textContent = label;
+      if (bar) $('fixbar-do').textContent = label;
+    },
+  };
+  function copy() { if (rawOut()) H.copy(rawOut(), copied); }
+
   function applySettings() {
     var s = S.get();
     form.querySelectorAll('input[name=c-mode]').forEach(function (r) { r.checked = r.value === s.mode; });
@@ -3235,13 +3359,18 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   function render() {
     applySettings();
     ex.mark(!!(last && last.example));
+    draw();
+    $('c-copy').disabled = $('c-save').disabled = !rawOut();
+    if (bar) bar.set(rawOut() ? el.big.textContent : '');
+  }
+  function draw() {
     el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '読めませんでした（' + last.fail + '）。'; return; }
     var r = last, cols = Object.keys(r.widths).map(Number), maxCols = Math.max.apply(null, cols.concat([0]));
     var dname = window.HenkanCsv.NAMES[r.delimiter];
-    el.big.textContent = H.num(r.rowCount) + ' 行 × ' + H.num(maxCols) + ' 列';
-    el.sub.textContent = '区切り: ' + dname + (S.get().delim === 'auto' ? '（自動で判定）' : '') + (encoding ? '・文字コード: ' + encoding : '');
+    el.big.textContent = H.num(r.rowCount) + '行 × ' + H.num(maxCols) + '列';
+    el.sub.textContent = '区切り: ' + dname + (encoding ? '・' + encoding : '');
     var notes = [];
     if (r.error) notes.push(r.error.message + ' その行から後ろは 1 つのフィールドとして読みました。');
     if (cols.length > 1) {
@@ -3252,15 +3381,15 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     r.warnings.slice(0, 5).forEach(function (w) { notes.push(w.message); });
     if (r.warnings.length > 5) notes.push('ほかにも注意が ' + (r.warnings.length - 5) + ' 件あります。');
     el.notes.innerHTML = notes.map(function (n) { return '<li>' + H.esc(n) + '</li>'; }).join('');
-    el.preview.innerHTML = previewTable(r.preview, maxCols);
+    el.preview.innerHTML = previewTable(r.preview, maxCols, r.rowCount);
     H.showOut(el.out, r.text, r.example);
     if (!r.example) window.yzUsed?.();
   }
 
-  function previewTable(rows, width) {
+  function previewTable(rows, width, all) {
     if (!rows.length) return '';
     var n = Math.min(rows.length, 100);
-    var h = '<p class="small">表のプレビュー（先頭 ' + n + ' 行。セルの中の改行はそのまま）</p><div class="preview"><table><tbody>';
+    var h = '<p class="pv-name">表' + (n < all ? '（先頭 ' + n + ' 行）' : '') + '</p><div class="preview"><table><tbody>';
     for (var i = 0; i < n; i++) {
       var r = rows[i], cells = '';
       for (var k = 0; k < width; k++) cells += '<td>' + (k < r.length ? H.esc(r[k]) : '') + '</td>';
@@ -3281,7 +3410,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     else return;
     update();
   });
-  $('c-copy').addEventListener('click', function () { if (rawOut()) H.copy(rawOut(), el.msg); });
+  $('c-copy').addEventListener('click', copy);
   $('c-save').addEventListener('click', function () {
     if (!rawOut()) return;
     var s = S.get(), json = s.mode === 'json', tsv = !json && (s.outDelim === 'tab' || (s.outDelim === 'same' && last && last.delimiter === '\t'));
