@@ -9,7 +9,7 @@
   var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), notes: $('d-notes'), msg: $('d-msg'), all: $('d-all') };
   var S = H.settings('diff', { unit: 'line', space: false, caseless: false, width: false, view: '', all: false });
   var run = H.runner(), last = null, shownRows = 0, ROWS = 2000;
-  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [], update: update });
+  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), update: update });
 
   // 上端の固定バー（ページの版だけ。面が画面の外にある間、違いの数とコピー）
   var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'd-copy', jump: 'd-result', text: 'fixbar-text', onClick: copy }) : null;

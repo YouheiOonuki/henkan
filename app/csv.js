@@ -9,10 +9,12 @@
   var el = { input: $('c-in'), out: $('c-out'), big: $('c-big'), sub: $('c-sub'), notes: $('c-notes'), msg: $('c-msg'), preview: $('c-preview') };
   var S = H.settings('csv', { mode: 'csv', delim: 'auto', outDelim: ',', quote: 'auto', eol: 'crlf', bom: true, header: true, numbers: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  // コピーは例のままでもできる。ファイルに保存と固定バーは、本人の字の時だけ
+  function ownOut() { return last && last.example ? '' : rawOut(); }
   var run = H.runner(), last = null, encoding = '';
   var TAB = function (v) { return v === 'tab' ? '\t' : v; };
-  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.csv], card: $('c-result'), buttons: [$('c-copy'), $('c-save')], update: update });
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.csv], card: $('c-result'), update: update });
 
   // 上端の固定バー（ページの版だけ。面が画面の外にある間、結果の 1 行とコピー）
   var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'c-copy', jump: 'c-result', text: 'fixbar-text', onClick: copy }) : null;
@@ -53,8 +55,9 @@
     applySettings();
     ex.mark(!!(last && last.example));
     draw();
-    $('c-copy').disabled = $('c-save').disabled = !rawOut();
-    if (bar) bar.set(rawOut() ? el.big.textContent : '');
+    $('c-copy').disabled = !rawOut();
+    $('c-save').disabled = !ownOut();
+    if (bar) bar.set(ownOut() ? el.big.textContent : '');
   }
   function draw() {
     el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
@@ -105,7 +108,7 @@
   });
   $('c-copy').addEventListener('click', copy);
   $('c-save').addEventListener('click', function () {
-    if (!rawOut()) return;
+    if (!ownOut()) return;
     var s = S.get(), json = s.mode === 'json', tsv = !json && (s.outDelim === 'tab' || (s.outDelim === 'same' && last && last.delimiter === '\t'));
     H.download(rawOut(), json ? 'data.json' : tsv ? 'data.tsv' : 'data.csv', json ? 'application/json' : 'text/csv', !json && s.bom);
     el.msg.textContent = !json && s.bom ? 'BOM 付きの UTF-8 で保存しました（Excel でそのまま開けます）。' : 'UTF-8 で保存しました。';

@@ -83,6 +83,16 @@ test('pdf: 本物の画面で、選ぶ → 1 行とボタンが替わる → 保
     assert.deepEqual(await names(), ['見積書 12月_p1-5.pdf', '見積書 12月_p6-10.pdf', '見積書 12月_p11-12.pdf']);
     await page.selectOption('#p-how', 'each'); assert.equal((await names())[0], '見積書 12月_p1.pdf');
     await page.selectOption('#p-how', 'extract'); await page.fill('#p-range', '1-3, 5'); assert.deepEqual(await names(), ['見積書 12月_p1-3_5.pdf']);
+    // 2 つ入れて分ける: 元の名前は、そのページのファイルの名前。またがる時は 1 つ目
+    await page.reload(); await page.check('input[value=split]');
+    await page.setInputFiles('#p-file', [await pdf('契約書.pdf', 2), await pdf('b.pdf', 3)]);
+    await page.selectOption('#p-how', 'ranges'); await page.fill('#p-range', '1-2, 3-5, 2-3');
+    assert.deepEqual(await names(), ['契約書_p1-2.pdf', 'b_p3-5.pdf', '契約書_p2-3.pdf']);
+    assert.equal((await save())[0], '契約書_split.zip');
+    await page.selectOption('#p-how', 'each'); assert.deepEqual(await names(), ['契約書_p1.pdf', '契約書_p2.pdf', 'b_p3.pdf', 'b_p4.pdf', 'b_p5.pdf']);
+    assert.equal((await save())[0], '契約書_split.zip');
+    const [d6] = await Promise.all([page.waitForEvent('download'), page.click('#p-outs a[download="b_p3.pdf"]')]);
+    assert.equal(d6.suggestedFilename(), 'b_p3.pdf');
     assert.deepEqual(errs, []);
   } finally { await b.close(); srv.close(); }
 });

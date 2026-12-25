@@ -2902,7 +2902,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
 
   /**
    * 開いた時点に見せる例。欄がどれも空の間だけ、見本の字を入力の代わりに読む。欄の値・保存・コピーには入れない
-   *   o.inputs … 入力の欄、o.texts … 見本（欄ごと）、o.card … 結果の枠、o.buttons … 例の間は押せないボタン、o.update … 画面の計算し直し
+   *   o.inputs … 入力の欄、o.texts … 見本（欄ごと）、o.card … 結果の枠、o.update … 画面の計算し直し
    */
   function example(o) {
     var live = o.card.querySelector('[aria-live]');
@@ -2917,11 +2917,10 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
       view: view,
       /** 例の計算。小さいので Worker を使わずその場で */
       run: function (op, args) { return Object.assign({}, root.HenkanOps[op](args), { example: true }); },
-      /** 例の印・読み上げの知らせ（例は読まない）・ボタン */
+      /** 例の印・読み上げの知らせ（例は読まない） */
       mark: function (on) {
         o.card.classList.toggle('is-example', on);
         live.setAttribute('aria-live', on ? 'off' : 'polite');
-        o.buttons.forEach(function (b) { b.disabled = on; });
       },
     };
   }
@@ -2994,7 +2993,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), notes: $('d-notes'), msg: $('d-msg'), all: $('d-all') };
   var S = H.settings('diff', { unit: 'line', space: false, caseless: false, width: false, view: '', all: false });
   var run = H.runner(), last = null, shownRows = 0, ROWS = 2000;
-  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [], update: update });
+  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), update: update });
 
   // 上端の固定バー（ページの版だけ。面が画面の外にある間、違いの数とコピー）
   var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'd-copy', jump: 'd-result', text: 'fixbar-text', onClick: copy }) : null;
@@ -3161,9 +3160,11 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var el = { input: $('j-in'), out: $('j-out'), big: $('j-big'), sub: $('j-sub'), err: $('j-err'), notes: $('j-notes'), msg: $('j-msg'), preview: $('j-preview') };
   var S = H.settings('json', { mode: 'pretty', indent: '2', sortKeys: false, bom: true, tab: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  // コピーは例のままでもできる。ファイルに保存と固定バーは、本人の字の時だけ
+  function ownOut() { return last && last.example ? '' : rawOut(); }
   var run = H.runner(), last = null;
-  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.json], card: $('j-result'), buttons: [$('j-copy'), $('j-save')], update: update });
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.json], card: $('j-result'), update: update });
 
   // 上端の固定バー（ページの版だけ。面が画面の外にある間、結果の 1 行とコピー）
   var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'j-copy', jump: 'j-result', text: 'fixbar-text', onClick: copy }) : null;
@@ -3229,9 +3230,10 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     applySettings();
     ex.mark(!!(last && last.example));
     draw();
-    $('j-copy').disabled = $('j-save').disabled = !rawOut();
+    $('j-copy').disabled = !rawOut();
+    $('j-save').disabled = !ownOut();
     $('j-outbox').hidden = !!last && !last.ok;   // 誤りの間は、出力が無い
-    if (bar) bar.set(rawOut() ? el.big.textContent : '');
+    if (bar) bar.set(ownOut() ? el.big.textContent : '');
   }
   function draw() {
     el.err.innerHTML = ''; el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
@@ -3297,7 +3299,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   });
   $('j-copy').addEventListener('click', copy);
   $('j-save').addEventListener('click', function () {
-    if (!rawOut()) return;
+    if (!ownOut()) return;
     var s = S.get(), csv = s.mode === 'csv';
     H.download(rawOut(), csv ? (s.tab ? 'data.tsv' : 'data.csv') : 'data.json', csv ? 'text/csv' : 'application/json', csv && s.bom);
     el.msg.textContent = csv && s.bom ? 'BOM 付きの UTF-8 で保存しました。' : 'UTF-8 で保存しました。';
@@ -3317,10 +3319,12 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var el = { input: $('c-in'), out: $('c-out'), big: $('c-big'), sub: $('c-sub'), notes: $('c-notes'), msg: $('c-msg'), preview: $('c-preview') };
   var S = H.settings('csv', { mode: 'csv', delim: 'auto', outDelim: ',', quote: 'auto', eol: 'crlf', bom: true, header: true, numbers: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  // コピーは例のままでもできる。ファイルに保存と固定バーは、本人の字の時だけ
+  function ownOut() { return last && last.example ? '' : rawOut(); }
   var run = H.runner(), last = null, encoding = '';
   var TAB = function (v) { return v === 'tab' ? '\t' : v; };
-  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.csv], card: $('c-result'), buttons: [$('c-copy'), $('c-save')], update: update });
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.csv], card: $('c-result'), update: update });
 
   // 上端の固定バー（ページの版だけ。面が画面の外にある間、結果の 1 行とコピー）
   var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'c-copy', jump: 'c-result', text: 'fixbar-text', onClick: copy }) : null;
@@ -3361,8 +3365,9 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     applySettings();
     ex.mark(!!(last && last.example));
     draw();
-    $('c-copy').disabled = $('c-save').disabled = !rawOut();
-    if (bar) bar.set(rawOut() ? el.big.textContent : '');
+    $('c-copy').disabled = !rawOut();
+    $('c-save').disabled = !ownOut();
+    if (bar) bar.set(ownOut() ? el.big.textContent : '');
   }
   function draw() {
     el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
@@ -3413,7 +3418,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   });
   $('c-copy').addEventListener('click', copy);
   $('c-save').addEventListener('click', function () {
-    if (!rawOut()) return;
+    if (!ownOut()) return;
     var s = S.get(), json = s.mode === 'json', tsv = !json && (s.outDelim === 'tab' || (s.outDelim === 'same' && last && last.delimiter === '\t'));
     H.download(rawOut(), json ? 'data.json' : tsv ? 'data.tsv' : 'data.csv', json ? 'application/json' : 'text/csv', !json && s.bom);
     el.msg.textContent = !json && s.bom ? 'BOM 付きの UTF-8 で保存しました（Excel でそのまま開けます）。' : 'UTF-8 で保存しました。';
@@ -3447,9 +3452,11 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var S = H.settings('kana', { preset: 'std', alnum: 'half', symbol: 'none', space: 'none', kana: 'full', hira: 'none',
     trimEnd: false, collapse: false, edges: false, blank: 'keep', eol: 'keep', nfkc: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  // コピーは例のままでもできる。ファイルに保存と固定バーは、本人の字の時だけ
+  function ownOut() { return last && last.example ? '' : rawOut(); }
   var run = H.runner(), last = null;
-  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.zenkaku], card: $('k-result'), buttons: [$('k-copy'), $('k-save')], update: update });
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.zenkaku], card: $('k-result'), update: update });
   var NAME = { half: '半角', full: '全角', none: '', kata: 'カタカナに', hira: 'ひらがなに' };
 
   // 面の上の行: 何を何に替えるか（英数字 → 半角、カナ → 全角）
@@ -3520,10 +3527,11 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.input).length); });
 
-  function render() { draw(); if (bar) bar.set(rawOut() ? el.big.textContent : ''); }
+  function render() { draw(); if (bar) bar.set(ownOut() ? el.big.textContent : ''); }
   function draw() {
     applySettings();
     ex.mark(!!(last && last.example));
+    $('k-save').disabled = !!(last && last.example);
     el.msg.textContent = ''; el.pairs.innerHTML = ''; el.pairsBox.hidden = true;
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '変換できませんでした（' + last.fail + '）。'; return; }
@@ -3565,7 +3573,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     update();
   });
   $('k-copy').addEventListener('click', copy);
-  $('k-save').addEventListener('click', function () { if (rawOut()) { H.download(rawOut(), 'henkan.txt', 'text/plain'); el.msg.textContent = 'UTF-8 で保存しました。'; } });
+  $('k-save').addEventListener('click', function () { if (ownOut()) { H.download(rawOut(), 'henkan.txt', 'text/plain'); el.msg.textContent = 'UTF-8 で保存しました。'; } });
   update();   // 欄が空なら例
 })();
 

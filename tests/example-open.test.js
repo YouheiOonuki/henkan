@@ -1,5 +1,5 @@
 // 開いた時点で例の結果が見える（diff・json・csv・zenkaku と 1 ファイル版。yorozu-plans Q-2247）。
-// app/*.js を小さな偽の画面で動かし、例が欄の値・保存・ファイルに入らないことを見る。コピーは、diff だけが例のまま押せる（Q-2630）。
+// app/*.js を小さな偽の画面で動かし、例が欄の値・保存・ファイルに入らないことを見る。コピーは例のまま押せる（Q-2630）。
 // 本物の画面（Chromium）で 1 ファイル版まで見る分は、Playwright があるときだけ:
 //   NODE_PATH=<playwright を入れた node_modules> node --test tests/example-open.test.js
 const test = require('node:test');
@@ -17,7 +17,7 @@ try { require.resolve('playwright'); } catch (e) { hasPw = false; }
 
 const LIBS = ['constants.js', 'lib/kana.js', 'lib/diff.js', 'lib/json.js', 'lib/csv.js', 'lib/ops.js', 'app/common.js'];
 const PAGES = {
-  diff: { k: 'd', inputs: ['d-a', 'd-b'], ex: SAMPLES.diff, own: ['x', 'y'], big: '1か所が違います', ownBig: '1か所が違います', out: 'd-out', buttons: ['d-copy'], open: true },
+  diff: { k: 'd', inputs: ['d-a', 'd-b'], ex: SAMPLES.diff, own: ['x', 'y'], big: '1か所が違います', ownBig: '1か所が違います', out: 'd-out', buttons: ['d-copy'] },
   json: { k: 'j', inputs: ['j-in'], ex: [SAMPLES.json], own: ['{"a":1}'], big: '正しい JSON です', ownBig: '正しい JSON です', out: 'j-out', buttons: ['j-copy', 'j-save'] },
   csv: { k: 'c', inputs: ['c-in'], ex: [SAMPLES.csv], own: ['a\tb'], big: '3行 × 3列', ownBig: '1行 × 2列', out: 'c-preview', buttons: ['c-copy', 'c-save'] },
   zenkaku: { k: 'k', inputs: ['k-in'], ex: [SAMPLES.zenkaku], own: ['Ｘ'], big: '10 か所を変換', ownBig: '1 か所を変換', out: 'k-out', buttons: ['k-copy', 'k-save'] },
@@ -75,7 +75,7 @@ for (const [t, c] of Object.entries(PAGES)) {
     assert.equal(p.live(), 'off');
     c.inputs.forEach((id, i) => { assert.equal(p.$(id).value, ''); assert.equal(p.$(id).placeholder, '例：\n' + c.ex[i]); });
     assert.equal(p.$(c.k + '-out').value, '');
-    for (const b of c.buttons) { assert.equal(p.$(b).disabled, !c.open); if (!c.open) p.click(b); }
+    c.buttons.forEach((b, i) => { assert.equal(p.$(b).disabled, i > 0); if (i > 0) p.click(b); });   // コピーだけ押せる
     if (t === 'diff') assert.equal(p.$('d-swap').disabled, true);
     await p.settle();
     assert.deepEqual([p.copied, p.blobs, p.used(), p.store], [[], [], 0, {}]);
@@ -154,15 +154,21 @@ test('json: 誤りの時は、面に行と列、見本の所に理由・直し�
   assert.deepEqual([p.$('j-copy').disabled, p.$('j-save').disabled], [false, false]);
 });
 
-test('diff: 例のまま押すと、例の差分がコピーされる。例の印は残り、保存と使った数の合図は無い', async () => {
-  const p = open('diff');
-  p.click('d-copy'); await p.settle();
-  assert.equal(p.copied.length, 1);
-  assert.match(p.copied[0], /^--- A\n\+\+\+ B\n@@ /);
-  for (const [i, mark] of [[0, '-'], [1, '+']]) for (const l of SAMPLES.diff[i].split('\n')) if (!SAMPLES.diff[1 - i].split('\n').includes(l)) assert.ok(p.copied[0].split('\n').includes(mark + l), mark + l);
-  assert.equal(isEx(p), true);
-  assert.deepEqual([p.$('d-a').value, p.$('d-b').value, p.used(), p.store], ['', '', 0, {}]);
-});
+for (const [t, c] of Object.entries(PAGES)) {
+  test(t + ': 例のまま主のボタンを押すと、例の結果がコピーされる。例の印は残り、欄・保存・ファイル・使った数の合図は無い', async () => {
+    const p = open(t);
+    p.click(c.buttons[0]); await p.settle();
+    assert.equal(p.copied.length, 1);
+    if (t === 'diff') {
+      assert.match(p.copied[0], /^--- A\n\+\+\+ B\n@@ /);
+      for (const [i, mark] of [[0, '-'], [1, '+']]) for (const l of c.ex[i].split('\n')) if (!c.ex[1 - i].split('\n').includes(l)) assert.ok(p.copied[0].split('\n').includes(mark + l), mark + l);
+    } else assert.equal(p.copied[0], p.$(c.k + '-out').placeholder);
+    assert.match(p.copied[0], EX_WORDS);
+    assert.equal(isEx(p), true);
+    c.inputs.forEach((id) => assert.equal(p.$(id).value, ''));
+    assert.deepEqual([p.blobs, p.used(), p.store], [[], 0, {}]);
+  });
+}
 
 test('diff: コピーは unified 形式。違いが無い時と、比べられない時は押せない。気づきは違いの上に', async () => {
   const p = open('diff');

@@ -22,9 +22,11 @@
   var S = H.settings('kana', { preset: 'std', alnum: 'half', symbol: 'none', space: 'none', kana: 'full', hira: 'none',
     trimEnd: false, collapse: false, edges: false, blank: 'keep', eol: 'keep', nfkc: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  // コピーは例のままでもできる。ファイルに保存と固定バーは、本人の字の時だけ
+  function ownOut() { return last && last.example ? '' : rawOut(); }
   var run = H.runner(), last = null;
-  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.zenkaku], card: $('k-result'), buttons: [$('k-copy'), $('k-save')], update: update });
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.zenkaku], card: $('k-result'), update: update });
   var NAME = { half: '半角', full: '全角', none: '', kata: 'カタカナに', hira: 'ひらがなに' };
 
   // 面の上の行: 何を何に替えるか（英数字 → 半角、カナ → 全角）
@@ -95,10 +97,11 @@
   }
   var later = H.debounce(update, function () { return H.waitFor(H.val(el.input).length); });
 
-  function render() { draw(); if (bar) bar.set(rawOut() ? el.big.textContent : ''); }
+  function render() { draw(); if (bar) bar.set(ownOut() ? el.big.textContent : ''); }
   function draw() {
     applySettings();
     ex.mark(!!(last && last.example));
+    $('k-save').disabled = !!(last && last.example);
     el.msg.textContent = ''; el.pairs.innerHTML = ''; el.pairsBox.hidden = true;
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
     if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '変換できませんでした（' + last.fail + '）。'; return; }
@@ -140,6 +143,6 @@
     update();
   });
   $('k-copy').addEventListener('click', copy);
-  $('k-save').addEventListener('click', function () { if (rawOut()) { H.download(rawOut(), 'henkan.txt', 'text/plain'); el.msg.textContent = 'UTF-8 で保存しました。'; } });
+  $('k-save').addEventListener('click', function () { if (ownOut()) { H.download(rawOut(), 'henkan.txt', 'text/plain'); el.msg.textContent = 'UTF-8 で保存しました。'; } });
   update();   // 欄が空なら例
 })();

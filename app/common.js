@@ -152,7 +152,7 @@
 
   /**
    * 開いた時点に見せる例。欄がどれも空の間だけ、見本の字を入力の代わりに読む。欄の値・保存・コピーには入れない
-   *   o.inputs … 入力の欄、o.texts … 見本（欄ごと）、o.card … 結果の枠、o.buttons … 例の間は押せないボタン、o.update … 画面の計算し直し
+   *   o.inputs … 入力の欄、o.texts … 見本（欄ごと）、o.card … 結果の枠、o.update … 画面の計算し直し
    */
   function example(o) {
     var live = o.card.querySelector('[aria-live]');
@@ -167,11 +167,10 @@
       view: view,
       /** 例の計算。小さいので Worker を使わずその場で */
       run: function (op, args) { return Object.assign({}, root.HenkanOps[op](args), { example: true }); },
-      /** 例の印・読み上げの知らせ（例は読まない）・ボタン */
+      /** 例の印・読み上げの知らせ（例は読まない） */
       mark: function (on) {
         o.card.classList.toggle('is-example', on);
         live.setAttribute('aria-live', on ? 'off' : 'polite');
-        o.buttons.forEach(function (b) { b.disabled = on; });
       },
     };
   }
