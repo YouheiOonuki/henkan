@@ -62,7 +62,7 @@
   function draw() {
     el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
-    if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '読めませんでした（' + last.fail + '）。'; return; }
+    if (last.fail) { H.showOut(el.out, ''); el.big.textContent = '—'; el.sub.textContent = '読めませんでした（' + last.fail + '）。'; return; }
     var r = last, cols = Object.keys(r.widths).map(Number), maxCols = Math.max.apply(null, cols.concat([0]));
     var dname = window.HenkanCsv.NAMES[r.delimiter];
     el.big.textContent = H.num(r.rowCount) + '行 × ' + H.num(maxCols) + '列';
@@ -94,7 +94,7 @@
     return h + '</tbody></table></div>';
   }
 
-  H.attachFile(el.input, $('c-file'), function (name, enc) { encoding = enc || ''; update(); });
+  H.attachFile(el.input, $('c-file'), function (name, enc, empty) { encoding = empty ? '' : enc || ''; update(); if (empty) el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', function () { encoding = ''; leave(); later(); });
   form.addEventListener('change', function (e) {
     var t = e.target, map = { 'c-delim': 'delim', 'c-outdelim': 'outDelim', 'c-quote': 'quote', 'c-eol': 'eol' };

@@ -129,8 +129,9 @@
   function removeFile(id) {
     files = files.filter(function (f) { return f.id !== id; });
     pages = pages.filter(function (p) { return p.fid !== id; });
+    lastClicked = -1;
     engine().then(function (eng) { eng.call('drop', [id]); });
-    render();
+    clearOuts(); render();
   }
   function moveFile(from, to) {
     if (to < 0 || to >= files.length || from === to) return;
@@ -138,7 +139,7 @@
     // ページはファイルの順に並べ直す（回転・削除はそのまま）
     var order = {}; files.forEach(function (x, k) { order[x.id] = k; });
     pages.sort(function (a, b) { return order[a.fid] - order[b.fid] || a.i - b.i; });
-    render();
+    clearOuts(); render();
   }
 
   // --- 描く ---
@@ -182,11 +183,16 @@
         if (r.groups && how === 'extract') r = { groups: [[].concat.apply([], r.groups)] };
       }
       if (r.error) return { error: r.error };
+      var used = {};   // 同じ範囲を 2 回書いた時に、ZIP の中で同じ名前にしない
       return { list: r.groups.map(function (g) {
         var lab = P.label(g), fid = act[g[0]].fid;
         // 1 つの元のファイルのページだけなら、そのファイルの名前。またがる時は 1 つ目のファイルの名前
         var name = g.every(function (i) { return act[i].fid === fid; }) ? baseName(fid) : base;
-        return { items: g.map(function (i) { return item(act[i]); }), nos: g, name: name + '_p' + lab.replace(/, /g, '_') + '.pdf', label: lab, pages: g.length };
+        name += '_p' + lab.replace(/, /g, '_');
+        var one = name, c = 1;
+        while (used['/' + one.toLowerCase()]) { c++; one = name + ' (' + c + ')'; }
+        used['/' + one.toLowerCase()] = true;
+        return { items: g.map(function (i) { return item(act[i]); }), nos: g, name: one + '.pdf', label: lab, pages: g.length };
       }) };
     }
     return { list: [{ items: act.map(item), name: base + (m === 'merge' ? '_merged' : '_edited') + '.pdf', pages: act.length }] };
@@ -352,7 +358,7 @@
   wireDrag($('p-files'), moveFile);
   wireDrag($('p-grid'), function (from, to) {
     if (from === to) return;
-    var p = pages.splice(from, 1)[0]; pages.splice(to, 0, p); render();
+    var p = pages.splice(from, 1)[0]; pages.splice(to, 0, p); clearOuts(); render();
   });
 
   // ページの一覧: 押して選ぶ（Shift で範囲）。ツールバーで回す・消す・動かす
@@ -377,7 +383,7 @@
       if (act === 'back') { for (var i = 1; i < pages.length; i++) if (pages[i].sel && !pages[i - 1].sel) { var t = pages[i - 1]; pages[i - 1] = pages[i]; pages[i] = t; } }
       else { for (var j = pages.length - 2; j >= 0; j--) if (pages[j].sel && !pages[j + 1].sel) { var u = pages[j + 1]; pages[j + 1] = pages[j]; pages[j] = u; } }
     }
-    render();
+    clearOuts(); render();
   });
 
   render();
