@@ -118,7 +118,10 @@
     textarea.placeholder = example ? text : big ? '結果は ' + size(text.length) + 'です。大きいので表示を省いています。「コピー」か「ファイルに保存」で取り出してください。' : textarea._ph;
   }
 
-  /** 入力欄にファイルを開くボタンとドロップをつける */
+  /** ファイルを開いた時の 1 行。enc が null なら読めなかった */
+  function opened(name, enc, empty) { return enc === null ? name + ' を読めませんでした。' : empty ? name + ' は空のファイルです。' : name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; }
+
+  /** 入力欄にファイルを開くボタンとドロップをつける。onText(ファイル名, 文字コード, 空のファイルか) */
   function attachFile(textarea, button, onText) {
     var input = document.createElement('input');
     input.type = 'file'; input.hidden = true;
@@ -126,7 +129,7 @@
     button.after(input);
     function take(file) {
       if (!file) return;
-      readFile(file).then(function (r) { setRaw(textarea, r.text, file.name); onText(file.name, r.encoding); }, function () { onText(file.name, null); });
+      readFile(file).then(function (r) { setRaw(textarea, r.text, file.name); onText(file.name, r.encoding, r.text === ''); }, function () { onText(file.name, null); });
     }
     button.addEventListener('click', function () { input.click(); });
     input.addEventListener('change', function () { take(input.files && input.files[0]); input.value = ''; });
@@ -227,6 +230,6 @@
 
   root.Henkan = {
     settings: settings, runner: runner, debounce: debounce, waitFor: waitFor, esc: esc, num: num, size: size,
-    attachFile: attachFile, val: val, showOut: showOut, setRaw: setRaw, sample: sample, example: example, download: download, copy: copy, wireBackup: wireBackup, backupFileName: backupFileName,
+    attachFile: attachFile, opened: opened, val: val, showOut: showOut, setRaw: setRaw, sample: sample, example: example, download: download, copy: copy, wireBackup: wireBackup, backupFileName: backupFileName,
   };
 })(typeof window !== 'undefined' ? window : this);

@@ -142,8 +142,8 @@
   }
 
   // --- 操作 ---
-  H.attachFile(el.a, $('d-a-file'), function (name, enc) { el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; update(); });
-  H.attachFile(el.b, $('d-b-file'), function (name, enc) { el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; update(); });
+  H.attachFile(el.a, $('d-a-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
+  H.attachFile(el.b, $('d-b-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
   el.a.addEventListener('input', leave); el.b.addEventListener('input', leave);
   el.a.addEventListener('input', later); el.b.addEventListener('input', later);
   H.sample($('d-sample'), [el.a, el.b], window.Constants.SAMPLES.diff);

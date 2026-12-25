@@ -104,7 +104,7 @@
     $('k-save').disabled = !!(last && last.example);
     el.msg.textContent = ''; el.pairs.innerHTML = ''; el.pairsBox.hidden = true;
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
-    if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '変換できませんでした（' + last.fail + '）。'; return; }
+    if (last.fail) { H.showOut(el.out, ''); el.big.textContent = '—'; el.sub.textContent = '変換できませんでした（' + last.fail + '）。'; return; }
     var input = ex.view().texts[0], same = last.text === input;
     el.big.textContent = last.changed ? H.num(last.changed) + ' か所を変換' : same ? '変換する文字はありませんでした' : '空白・改行を整理しました';
     var sub = [];
@@ -124,7 +124,7 @@
     if (!last.example) window.yzUsed?.();
   }
 
-  H.attachFile(el.input, $('k-file'), function (name, enc) { update(); el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; });
+  H.attachFile(el.input, $('k-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('k-sample'), [el.input], [window.Constants.SAMPLES.zenkaku]);

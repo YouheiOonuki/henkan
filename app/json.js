@@ -124,7 +124,7 @@
     return h;
   }
 
-  H.attachFile(el.input, $('j-file'), function (name, enc) { update(); el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; });
+  H.attachFile(el.input, $('j-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('j-sample'), [el.input], [window.Constants.SAMPLES.jsonError]);
@@ -140,8 +140,9 @@
   });
   el.err.addEventListener('click', function (e) {
     if (e.target.id !== 'j-goto' || !last || !last.error) return;
-    var i = last.error.index;
-    el.input.focus(); el.input.setSelectionRange(i, Math.min(H.val(el.input).length, i + 1));
+    // 誤りの位置は開いたファイルの字（CRLF のまま）で数えてある。欄の中は LF なので、欄での位置に直す
+    var i = H.val(el.input).slice(0, last.error.index).replace(/\r\n/g, '\n').length;
+    el.input.focus(); el.input.setSelectionRange(i, Math.min(el.input.value.length, i + 1));
     // 選んだ位置が見えるように、行の高さから大まかにスクロールする
     var lh = parseFloat(getComputedStyle(el.input).lineHeight) || 20;
     el.input.scrollTop = Math.max(0, (last.error.line - 3) * lh);

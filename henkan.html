@@ -708,35 +708,60 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
     var pairs = {}, kept = {}, changed = 0;
     function note(from, to) { var k = from + '→' + to; pairs[k] = (pairs[k] || 0) + 1; changed++; }
 
+    // 変換はいくつか重ねてかけるが、数えるのは元の字ごとに 1 回（ｶﾞ→が を ｶﾞ→ガ と ガ→が の 2 回にしない）。src・dst は元の字と変えた後の字の組
+    var src = null, dst;
     // ひらがな → カタカナは幅より先に（がっこう → ｶﾞｯｺｳ）、カタカナ → ひらがなは幅より後に（ｶﾞｯｺｳ → がっこう）
     var widthOn = opts.alnum === 'half' || opts.alnum === 'full' || opts.symbol === 'half' || opts.symbol === 'full' ||
         opts.space === 'half' || opts.space === 'full' || opts.kana === 'half' || opts.kana === 'full';
-    if (opts.hira === 'kata') s = hiraKata(s, 'kata', note);
-    if (widthOn) s = width(s, opts, note, kept);
-    if (opts.hira === 'hira') s = hiraKata(s, 'hira', note);
+    var before = s;
+    if (opts.hira === 'kata') s = hiraKata(s, 'kata');   // 字の数は変わらない
+    if (widthOn) {
+      var w = width(s, opts, kept), at = 0;
+      dst = w.out;
+      src = w.len.map(function (n) { at += n; return before.slice(at - n, at); });
+    } else if (opts.hira === 'kata' || opts.hira === 'hira' || opts.nfkc) { dst = s.split(''); src = before.split(''); }
+    if (src && opts.hira === 'hira') dst = dst.map(function (x) { return hiraKata(x, 'hira'); });
+    if (src) {
+      s = dst.join('');
+      if (opts.nfkc) nfkcUnits(src, dst);
+      for (var u = 0; u < src.length; u++) if (src[u] !== dst[u]) note(src[u], dst[u]);
+    }
     if (opts.tidy) s = tidy(s, opts.tidy);   // 空白・改行の整理は字の置き換えではないので pairs に入れない
     if (opts.nfkc) {
       var n = s.normalize('NFKC');
-      if (n !== s) pairs['NFKC 正規化'] = (pairs['NFKC 正規化'] || 0) + 1;
+      if (n !== s) { pairs['NFKC 正規化'] = 1; if (!changed && dst.join('').normalize('NFKC') !== before.normalize('NFC')) changed = 1; }
       s = n;
     }
     return { text: s, changed: changed, pairs: pairs, kept: kept };
   }
 
-  function hiraKata(s, dir, note) {
+  /** 数えるための NFKC。前の字と 1 つになる字（濁点・結合する印・サロゲートの後ろ・ハングルの字母）は前の組に合わせてから、組ごとに正規化する */
+  var ATTACH = /^[\p{M}ﾞﾟ\u1160-\u11FF\uDC00-\uDFFF]/u;
+  function nfkcUnits(src, dst) {
+    var n = 0;
+    for (var i = 0; i < dst.length; i++) {
+      var c = dst[i].charCodeAt(0), low = c >= 0xDC00 && c <= 0xDFFF;
+      if (n && c > 0x7F && (low || ATTACH.test(dst[i]))) { src[n - 1] += src[i]; dst[n - 1] += dst[i]; } else { src[n] = src[i]; dst[n] = dst[i]; n++; }
+    }
+    src.length = dst.length = n;
+    for (i = 0; i < n; i++) if (dst[i].length > 1 || dst[i].charCodeAt(0) > 0x7F) dst[i] = dst[i].normalize('NFKC');
+  }
+
+  function hiraKata(s, dir) {
     var out = [], from = dir === 'kata' ? 0x3041 : 0x30A1, to = dir === 'kata' ? 0x3096 : 0x30F6, d = dir === 'kata' ? 0x60 : -0x60;
     for (var i = 0; i < s.length; i++) {
       var c = s.charCodeAt(i), r = null;
       if (c >= from && c <= to) r = String.fromCharCode(c + d);
       else if (dir === 'kata' && (c === 0x309D || c === 0x309E)) r = String.fromCharCode(c + 0x60);   // ゝゞ → ヽヾ
       else if (dir === 'hira' && (c === 0x30FD || c === 0x30FE)) r = String.fromCharCode(c - 0x60);   // ヽヾ → ゝゞ
-      if (r !== null) { note(s.charAt(i), r); out.push(r); } else out.push(s.charAt(i));
+      out.push(r !== null ? r : s.charAt(i));
     }
     return out.join('');
   }
 
-  function width(s, o, note, kept) {
-    var out = [];
+  /** 返すのは、変えた後の字の並び out と、それぞれが元の何字ぶんか len */
+  function width(s, o, kept) {
+    var out = [], len = [];
     for (var i = 0; i < s.length; i++) {
       var ch = s.charAt(i), c = s.charCodeAt(i), r = null;
       // 英数・記号（全角 → 半角）
@@ -753,7 +778,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
         // 半角カナ → 全角（後ろの ﾞ ﾟ と合わせる）
         if (o.kana === 'full') {
           var two = s.substr(i, 2);
-          if (VOICED[two]) { note(two, VOICED[two]); out.push(VOICED[two]); i++; continue; }
+          if (VOICED[two]) { out.push(VOICED[two]); len.push(2); i++; continue; }
           r = H2F[ch];
         }
       } else if (o.kana === 'half') {
@@ -763,12 +788,12 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
         else if (NO_HALF.indexOf(ch) >= 0) kept[ch] = (kept[ch] || 0) + 1;
         if (r !== null && F2H[ch] && (s.charAt(i + 1) === '゙' || s.charAt(i + 1) === '゚')) {
           var mark = F2H[s.charAt(i + 1)];
-          note(ch + s.charAt(i + 1), r + mark); out.push(r + mark); i++; continue;
+          out.push(r + mark); len.push(2); i++; continue;
         }
       }
-      if (r !== null && r !== ch) { note(ch, r); out.push(r); } else out.push(ch);
+      out.push(r !== null ? r : ch); len.push(1);
     }
-    return out.join('');
+    return { out: out, len: len };
   }
 
   /** 空白・改行の整理 */
@@ -799,7 +824,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
    * 英数記号と空白は半角に、半角カナは全角に（濁点を合わせる）
    */
   function foldWidth(s) {
-    return width(String(s), { alnum: 'half', symbol: 'half', space: 'half', kana: 'full' }, function () {}, {});
+    return width(String(s), { alnum: 'half', symbol: 'half', space: 'half', kana: 'full' }, {}).out.join('');
   }
 
   var api = { convert: convert, foldWidth: foldWidth, tidy: tidy, NO_HALF: NO_HALF };
@@ -1052,13 +1077,30 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
     };
   }
 
+  /** 字が同じでも、行末の改行の有無が違う行を「変わった所」に分けた hunks */
+  function splitFinalEol(res) {
+    var nA = res.linesA.length, nB = res.linesB.length, out = [];
+    function push(h) {
+      var p = out[out.length - 1];
+      if (h.t === 'ch' && p && p.t === 'ch') { p.a1 = h.a1; p.b1 = h.b1; } else out.push({ t: h.t, a0: h.a0, a1: h.a1, b0: h.b0, b1: h.b1 });
+    }
+    res.hunks.forEach(function (h) {
+      // 改行が無い行はそれぞれの最後の行だけなので、同じ所のかたまりの最後の行だけ見る
+      if (h.t !== 'eq' || (h.a1 < nA || res.finalEolA) === (h.b1 < nB || res.finalEolB)) { push(h); return; }
+      if (h.a1 - h.a0 > 1) push({ t: 'eq', a0: h.a0, a1: h.a1 - 1, b0: h.b0, b1: h.b1 - 1 });
+      push({ t: 'ch', a0: h.a1 - 1, a1: h.a1, b0: h.b1 - 1, b1: h.b1 });
+    });
+    return out;
+  }
+
   /**
    * unified diff の文字列（diff -u と同じ形。見出しの日時は付けない）
    * 同じ所は A の行を出す。行末の改行が無い最後の行には「\ No newline at end of file」
+   * 字が同じでも、行末の改行の有無が違う行は、- と + の 2 行に分ける（patch で当てられる形）
    */
   function unified(res, o) {
     o = o || {};
-    var ctx = o.context == null ? 3 : o.context, H = res.hunks, out = [];
+    var ctx = o.context == null ? 3 : o.context, H = splitFinalEol(res), out = [];
     if (!H.some(function (h) { return h.t === 'ch'; })) return '';
     out.push('--- ' + (o.nameA || 'A'), '+++ ' + (o.nameB || 'B'));
     var nA = res.linesA.length, nB = res.linesB.length;
@@ -1385,20 +1427,29 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
       return { ok: true, header: false, rows: node.items.map(function (r) { return r.items.map(cell); }) };
     }
     if (!node.items.every(function (x) { return x.t === 'obj'; })) return { ok: false, error: '配列の要素がオブジェクト（{ … }）か配列（[ … ]）にそろっているときだけ表にできます。' };
-    var cols = [], index = new Map();
+    // 列は名前の道すじ（["a","b"]）で見分ける。出す名前「a.b」が重なったら、後の列に (2) を付ける
+    var cols = [], index = new Map(), used = new Set();
+    function column(path) {
+      var id = JSON.stringify(path);
+      if (!index.has(id)) {
+        var base = path.join('.'), name = base, c = 1;
+        while (used.has(name)) { c++; name = base + ' (' + c + ')'; }
+        used.add(name); index.set(id, cols.length); cols.push(name);
+      }
+      return index.get(id);
+    }
     var flat = node.items.map(function (obj) {
       var row = new Map();
-      (function walk(o, prefix) {
+      (function walk(o, path) {
         o.entries.forEach(function (e) {
-          var name = prefix + e[1];
-          if (e[2].t === 'obj' && e[2].entries.length) { walk(e[2], name + '.'); return; }
-          if (!index.has(name)) { index.set(name, cols.length); cols.push(name); }
-          row.set(name, cell(e[2]));
+          var p = path.concat(e[1]);
+          if (e[2].t === 'obj' && e[2].entries.length) { walk(e[2], p); return; }
+          row.set(column(p), cell(e[2]));
         });
-      })(obj, '');
+      })(obj, []);
       return row;
     });
-    return { ok: true, header: true, rows: [cols].concat(flat.map(function (r) { return cols.map(function (c) { return r.has(c) ? r.get(c) : ''; }); })) };
+    return { ok: true, header: true, rows: [cols].concat(flat.map(function (r) { return cols.map(function (c, k) { return r.has(k) ? r.get(k) : ''; }); })) };
   }
 
   /** 値の数と深さ（結果の 1 行に出す） */
@@ -1559,14 +1610,18 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
     }
     var indent = o.indent == null ? 2 : o.indent;
     if (!o.header) return JSON.stringify(rows.map(function (r) { return r.map(conv); }), null, indent);
-    var names = uniqueNames(rows[0] || []);
-    var list = rows.slice(1).map(function (r) {
-      var obj = {};
-      names.forEach(function (name, k) { obj[name] = conv(r[k] == null ? '' : r[k]); });
-      for (var x = names.length; x < r.length; x++) obj['列' + (x + 1)] = conv(r[x]);
-      return obj;
-    });
-    return JSON.stringify(list, null, indent);
+    // オブジェクトに入れると、数字の見出しの順が変わり __proto__ が消えるので、字のまま組む（形は JSON.stringify と同じ）
+    var body = rows.slice(1), width = body.reduce(function (n, r) { return Math.max(n, r.length); }, 0), head = (rows[0] || []).slice();
+    var own = head.length;
+    while (head.length < width) head.push('');   // はみ出した列は「列N」
+    var keys = uniqueNames(head).map(function (n) { return JSON.stringify(n); });
+    var pad = typeof indent === 'number' ? ' '.repeat(indent) : indent, nl = pad ? '\n' : '', sp = pad ? ' ' : '';
+    if (!body.length) return '[]';
+    return '[' + nl + body.map(function (r) {
+      var n = Math.max(own, r.length), cells = [];
+      for (var k = 0; k < n; k++) cells.push(pad + pad + keys[k] + ':' + sp + JSON.stringify(conv(r[k] == null ? '' : r[k])));
+      return pad + (n ? '{' + nl + cells.join(',' + nl) + nl + pad + '}' : '{}');
+    }).join(',' + nl) + nl + ']';
   }
 
   /** 見出しの名前をそろえる（空は「列N」、重なりは「名前_2」） */
@@ -1730,35 +1785,60 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     var pairs = {}, kept = {}, changed = 0;
     function note(from, to) { var k = from + '→' + to; pairs[k] = (pairs[k] || 0) + 1; changed++; }
 
+    // 変換はいくつか重ねてかけるが、数えるのは元の字ごとに 1 回（ｶﾞ→が を ｶﾞ→ガ と ガ→が の 2 回にしない）。src・dst は元の字と変えた後の字の組
+    var src = null, dst;
     // ひらがな → カタカナは幅より先に（がっこう → ｶﾞｯｺｳ）、カタカナ → ひらがなは幅より後に（ｶﾞｯｺｳ → がっこう）
     var widthOn = opts.alnum === 'half' || opts.alnum === 'full' || opts.symbol === 'half' || opts.symbol === 'full' ||
         opts.space === 'half' || opts.space === 'full' || opts.kana === 'half' || opts.kana === 'full';
-    if (opts.hira === 'kata') s = hiraKata(s, 'kata', note);
-    if (widthOn) s = width(s, opts, note, kept);
-    if (opts.hira === 'hira') s = hiraKata(s, 'hira', note);
+    var before = s;
+    if (opts.hira === 'kata') s = hiraKata(s, 'kata');   // 字の数は変わらない
+    if (widthOn) {
+      var w = width(s, opts, kept), at = 0;
+      dst = w.out;
+      src = w.len.map(function (n) { at += n; return before.slice(at - n, at); });
+    } else if (opts.hira === 'kata' || opts.hira === 'hira' || opts.nfkc) { dst = s.split(''); src = before.split(''); }
+    if (src && opts.hira === 'hira') dst = dst.map(function (x) { return hiraKata(x, 'hira'); });
+    if (src) {
+      s = dst.join('');
+      if (opts.nfkc) nfkcUnits(src, dst);
+      for (var u = 0; u < src.length; u++) if (src[u] !== dst[u]) note(src[u], dst[u]);
+    }
     if (opts.tidy) s = tidy(s, opts.tidy);   // 空白・改行の整理は字の置き換えではないので pairs に入れない
     if (opts.nfkc) {
       var n = s.normalize('NFKC');
-      if (n !== s) pairs['NFKC 正規化'] = (pairs['NFKC 正規化'] || 0) + 1;
+      if (n !== s) { pairs['NFKC 正規化'] = 1; if (!changed && dst.join('').normalize('NFKC') !== before.normalize('NFC')) changed = 1; }
       s = n;
     }
     return { text: s, changed: changed, pairs: pairs, kept: kept };
   }
 
-  function hiraKata(s, dir, note) {
+  /** 数えるための NFKC。前の字と 1 つになる字（濁点・結合する印・サロゲートの後ろ・ハングルの字母）は前の組に合わせてから、組ごとに正規化する */
+  var ATTACH = /^[\p{M}ﾞﾟ\u1160-\u11FF\uDC00-\uDFFF]/u;
+  function nfkcUnits(src, dst) {
+    var n = 0;
+    for (var i = 0; i < dst.length; i++) {
+      var c = dst[i].charCodeAt(0), low = c >= 0xDC00 && c <= 0xDFFF;
+      if (n && c > 0x7F && (low || ATTACH.test(dst[i]))) { src[n - 1] += src[i]; dst[n - 1] += dst[i]; } else { src[n] = src[i]; dst[n] = dst[i]; n++; }
+    }
+    src.length = dst.length = n;
+    for (i = 0; i < n; i++) if (dst[i].length > 1 || dst[i].charCodeAt(0) > 0x7F) dst[i] = dst[i].normalize('NFKC');
+  }
+
+  function hiraKata(s, dir) {
     var out = [], from = dir === 'kata' ? 0x3041 : 0x30A1, to = dir === 'kata' ? 0x3096 : 0x30F6, d = dir === 'kata' ? 0x60 : -0x60;
     for (var i = 0; i < s.length; i++) {
       var c = s.charCodeAt(i), r = null;
       if (c >= from && c <= to) r = String.fromCharCode(c + d);
       else if (dir === 'kata' && (c === 0x309D || c === 0x309E)) r = String.fromCharCode(c + 0x60);   // ゝゞ → ヽヾ
       else if (dir === 'hira' && (c === 0x30FD || c === 0x30FE)) r = String.fromCharCode(c - 0x60);   // ヽヾ → ゝゞ
-      if (r !== null) { note(s.charAt(i), r); out.push(r); } else out.push(s.charAt(i));
+      out.push(r !== null ? r : s.charAt(i));
     }
     return out.join('');
   }
 
-  function width(s, o, note, kept) {
-    var out = [];
+  /** 返すのは、変えた後の字の並び out と、それぞれが元の何字ぶんか len */
+  function width(s, o, kept) {
+    var out = [], len = [];
     for (var i = 0; i < s.length; i++) {
       var ch = s.charAt(i), c = s.charCodeAt(i), r = null;
       // 英数・記号（全角 → 半角）
@@ -1775,7 +1855,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
         // 半角カナ → 全角（後ろの ﾞ ﾟ と合わせる）
         if (o.kana === 'full') {
           var two = s.substr(i, 2);
-          if (VOICED[two]) { note(two, VOICED[two]); out.push(VOICED[two]); i++; continue; }
+          if (VOICED[two]) { out.push(VOICED[two]); len.push(2); i++; continue; }
           r = H2F[ch];
         }
       } else if (o.kana === 'half') {
@@ -1785,12 +1865,12 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
         else if (NO_HALF.indexOf(ch) >= 0) kept[ch] = (kept[ch] || 0) + 1;
         if (r !== null && F2H[ch] && (s.charAt(i + 1) === '゙' || s.charAt(i + 1) === '゚')) {
           var mark = F2H[s.charAt(i + 1)];
-          note(ch + s.charAt(i + 1), r + mark); out.push(r + mark); i++; continue;
+          out.push(r + mark); len.push(2); i++; continue;
         }
       }
-      if (r !== null && r !== ch) { note(ch, r); out.push(r); } else out.push(ch);
+      out.push(r !== null ? r : ch); len.push(1);
     }
-    return out.join('');
+    return { out: out, len: len };
   }
 
   /** 空白・改行の整理 */
@@ -1821,7 +1901,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
    * 英数記号と空白は半角に、半角カナは全角に（濁点を合わせる）
    */
   function foldWidth(s) {
-    return width(String(s), { alnum: 'half', symbol: 'half', space: 'half', kana: 'full' }, function () {}, {});
+    return width(String(s), { alnum: 'half', symbol: 'half', space: 'half', kana: 'full' }, {}).out.join('');
   }
 
   var api = { convert: convert, foldWidth: foldWidth, tidy: tidy, NO_HALF: NO_HALF };
@@ -2074,13 +2154,30 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     };
   }
 
+  /** 字が同じでも、行末の改行の有無が違う行を「変わった所」に分けた hunks */
+  function splitFinalEol(res) {
+    var nA = res.linesA.length, nB = res.linesB.length, out = [];
+    function push(h) {
+      var p = out[out.length - 1];
+      if (h.t === 'ch' && p && p.t === 'ch') { p.a1 = h.a1; p.b1 = h.b1; } else out.push({ t: h.t, a0: h.a0, a1: h.a1, b0: h.b0, b1: h.b1 });
+    }
+    res.hunks.forEach(function (h) {
+      // 改行が無い行はそれぞれの最後の行だけなので、同じ所のかたまりの最後の行だけ見る
+      if (h.t !== 'eq' || (h.a1 < nA || res.finalEolA) === (h.b1 < nB || res.finalEolB)) { push(h); return; }
+      if (h.a1 - h.a0 > 1) push({ t: 'eq', a0: h.a0, a1: h.a1 - 1, b0: h.b0, b1: h.b1 - 1 });
+      push({ t: 'ch', a0: h.a1 - 1, a1: h.a1, b0: h.b1 - 1, b1: h.b1 });
+    });
+    return out;
+  }
+
   /**
    * unified diff の文字列（diff -u と同じ形。見出しの日時は付けない）
    * 同じ所は A の行を出す。行末の改行が無い最後の行には「\ No newline at end of file」
+   * 字が同じでも、行末の改行の有無が違う行は、- と + の 2 行に分ける（patch で当てられる形）
    */
   function unified(res, o) {
     o = o || {};
-    var ctx = o.context == null ? 3 : o.context, H = res.hunks, out = [];
+    var ctx = o.context == null ? 3 : o.context, H = splitFinalEol(res), out = [];
     if (!H.some(function (h) { return h.t === 'ch'; })) return '';
     out.push('--- ' + (o.nameA || 'A'), '+++ ' + (o.nameB || 'B'));
     var nA = res.linesA.length, nB = res.linesB.length;
@@ -2407,20 +2504,29 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
       return { ok: true, header: false, rows: node.items.map(function (r) { return r.items.map(cell); }) };
     }
     if (!node.items.every(function (x) { return x.t === 'obj'; })) return { ok: false, error: '配列の要素がオブジェクト（{ … }）か配列（[ … ]）にそろっているときだけ表にできます。' };
-    var cols = [], index = new Map();
+    // 列は名前の道すじ（["a","b"]）で見分ける。出す名前「a.b」が重なったら、後の列に (2) を付ける
+    var cols = [], index = new Map(), used = new Set();
+    function column(path) {
+      var id = JSON.stringify(path);
+      if (!index.has(id)) {
+        var base = path.join('.'), name = base, c = 1;
+        while (used.has(name)) { c++; name = base + ' (' + c + ')'; }
+        used.add(name); index.set(id, cols.length); cols.push(name);
+      }
+      return index.get(id);
+    }
     var flat = node.items.map(function (obj) {
       var row = new Map();
-      (function walk(o, prefix) {
+      (function walk(o, path) {
         o.entries.forEach(function (e) {
-          var name = prefix + e[1];
-          if (e[2].t === 'obj' && e[2].entries.length) { walk(e[2], name + '.'); return; }
-          if (!index.has(name)) { index.set(name, cols.length); cols.push(name); }
-          row.set(name, cell(e[2]));
+          var p = path.concat(e[1]);
+          if (e[2].t === 'obj' && e[2].entries.length) { walk(e[2], p); return; }
+          row.set(column(p), cell(e[2]));
         });
-      })(obj, '');
+      })(obj, []);
       return row;
     });
-    return { ok: true, header: true, rows: [cols].concat(flat.map(function (r) { return cols.map(function (c) { return r.has(c) ? r.get(c) : ''; }); })) };
+    return { ok: true, header: true, rows: [cols].concat(flat.map(function (r) { return cols.map(function (c, k) { return r.has(k) ? r.get(k) : ''; }); })) };
   }
 
   /** 値の数と深さ（結果の 1 行に出す） */
@@ -2581,14 +2687,18 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     }
     var indent = o.indent == null ? 2 : o.indent;
     if (!o.header) return JSON.stringify(rows.map(function (r) { return r.map(conv); }), null, indent);
-    var names = uniqueNames(rows[0] || []);
-    var list = rows.slice(1).map(function (r) {
-      var obj = {};
-      names.forEach(function (name, k) { obj[name] = conv(r[k] == null ? '' : r[k]); });
-      for (var x = names.length; x < r.length; x++) obj['列' + (x + 1)] = conv(r[x]);
-      return obj;
-    });
-    return JSON.stringify(list, null, indent);
+    // オブジェクトに入れると、数字の見出しの順が変わり __proto__ が消えるので、字のまま組む（形は JSON.stringify と同じ）
+    var body = rows.slice(1), width = body.reduce(function (n, r) { return Math.max(n, r.length); }, 0), head = (rows[0] || []).slice();
+    var own = head.length;
+    while (head.length < width) head.push('');   // はみ出した列は「列N」
+    var keys = uniqueNames(head).map(function (n) { return JSON.stringify(n); });
+    var pad = typeof indent === 'number' ? ' '.repeat(indent) : indent, nl = pad ? '\n' : '', sp = pad ? ' ' : '';
+    if (!body.length) return '[]';
+    return '[' + nl + body.map(function (r) {
+      var n = Math.max(own, r.length), cells = [];
+      for (var k = 0; k < n; k++) cells.push(pad + pad + keys[k] + ':' + sp + JSON.stringify(conv(r[k] == null ? '' : r[k])));
+      return pad + (n ? '{' + nl + cells.join(',' + nl) + nl + pad + '}' : '{}');
+    }).join(',' + nl) + nl + ']';
   }
 
   /** 見出しの名前をそろえる（空は「列N」、重なりは「名前_2」） */
@@ -2868,7 +2978,10 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     textarea.placeholder = example ? text : big ? '結果は ' + size(text.length) + 'です。大きいので表示を省いています。「コピー」か「ファイルに保存」で取り出してください。' : textarea._ph;
   }
 
-  /** 入力欄にファイルを開くボタンとドロップをつける */
+  /** ファイルを開いた時の 1 行。enc が null なら読めなかった */
+  function opened(name, enc, empty) { return enc === null ? name + ' を読めませんでした。' : empty ? name + ' は空のファイルです。' : name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; }
+
+  /** 入力欄にファイルを開くボタンとドロップをつける。onText(ファイル名, 文字コード, 空のファイルか) */
   function attachFile(textarea, button, onText) {
     var input = document.createElement('input');
     input.type = 'file'; input.hidden = true;
@@ -2876,7 +2989,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     button.after(input);
     function take(file) {
       if (!file) return;
-      readFile(file).then(function (r) { setRaw(textarea, r.text, file.name); onText(file.name, r.encoding); }, function () { onText(file.name, null); });
+      readFile(file).then(function (r) { setRaw(textarea, r.text, file.name); onText(file.name, r.encoding, r.text === ''); }, function () { onText(file.name, null); });
     }
     button.addEventListener('click', function () { input.click(); });
     input.addEventListener('change', function () { take(input.files && input.files[0]); input.value = ''; });
@@ -2977,7 +3090,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
 
   root.Henkan = {
     settings: settings, runner: runner, debounce: debounce, waitFor: waitFor, esc: esc, num: num, size: size,
-    attachFile: attachFile, val: val, showOut: showOut, setRaw: setRaw, sample: sample, example: example, download: download, copy: copy, wireBackup: wireBackup, backupFileName: backupFileName,
+    attachFile: attachFile, opened: opened, val: val, showOut: showOut, setRaw: setRaw, sample: sample, example: example, download: download, copy: copy, wireBackup: wireBackup, backupFileName: backupFileName,
   };
 })(typeof window !== 'undefined' ? window : this);
 
@@ -3126,8 +3239,8 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   }
 
   // --- 操作 ---
-  H.attachFile(el.a, $('d-a-file'), function (name, enc) { el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; update(); });
-  H.attachFile(el.b, $('d-b-file'), function (name, enc) { el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; update(); });
+  H.attachFile(el.a, $('d-a-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
+  H.attachFile(el.b, $('d-b-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
   el.a.addEventListener('input', leave); el.b.addEventListener('input', leave);
   el.a.addEventListener('input', later); el.b.addEventListener('input', later);
   H.sample($('d-sample'), [el.a, el.b], window.Constants.SAMPLES.diff);
@@ -3275,7 +3388,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     return h;
   }
 
-  H.attachFile(el.input, $('j-file'), function (name, enc) { update(); el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; });
+  H.attachFile(el.input, $('j-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('j-sample'), [el.input], [window.Constants.SAMPLES.jsonError]);
@@ -3291,8 +3404,9 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   });
   el.err.addEventListener('click', function (e) {
     if (e.target.id !== 'j-goto' || !last || !last.error) return;
-    var i = last.error.index;
-    el.input.focus(); el.input.setSelectionRange(i, Math.min(H.val(el.input).length, i + 1));
+    // 誤りの位置は開いたファイルの字（CRLF のまま）で数えてある。欄の中は LF なので、欄での位置に直す
+    var i = H.val(el.input).slice(0, last.error.index).replace(/\r\n/g, '\n').length;
+    el.input.focus(); el.input.setSelectionRange(i, Math.min(el.input.value.length, i + 1));
     // 選んだ位置が見えるように、行の高さから大まかにスクロールする
     var lh = parseFloat(getComputedStyle(el.input).lineHeight) || 20;
     el.input.scrollTop = Math.max(0, (last.error.line - 3) * lh);
@@ -3372,7 +3486,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   function draw() {
     el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
-    if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '読めませんでした（' + last.fail + '）。'; return; }
+    if (last.fail) { H.showOut(el.out, ''); el.big.textContent = '—'; el.sub.textContent = '読めませんでした（' + last.fail + '）。'; return; }
     var r = last, cols = Object.keys(r.widths).map(Number), maxCols = Math.max.apply(null, cols.concat([0]));
     var dname = window.HenkanCsv.NAMES[r.delimiter];
     el.big.textContent = H.num(r.rowCount) + '行 × ' + H.num(maxCols) + '列';
@@ -3404,7 +3518,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     return h + '</tbody></table></div>';
   }
 
-  H.attachFile(el.input, $('c-file'), function (name, enc) { encoding = enc || ''; update(); });
+  H.attachFile(el.input, $('c-file'), function (name, enc, empty) { if (enc !== null) { encoding = empty ? '' : enc; update(); } if (enc === null || empty) el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', function () { encoding = ''; leave(); later(); });
   form.addEventListener('change', function (e) {
     var t = e.target, map = { 'c-delim': 'delim', 'c-outdelim': 'outDelim', 'c-quote': 'quote', 'c-eol': 'eol' };
@@ -3534,7 +3648,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     $('k-save').disabled = !!(last && last.example);
     el.msg.textContent = ''; el.pairs.innerHTML = ''; el.pairsBox.hidden = true;
     if (!last) { el.big.textContent = '—'; el.sub.textContent = ''; H.showOut(el.out, ''); return; }
-    if (last.fail) { el.big.textContent = '—'; el.sub.textContent = '変換できませんでした（' + last.fail + '）。'; return; }
+    if (last.fail) { H.showOut(el.out, ''); el.big.textContent = '—'; el.sub.textContent = '変換できませんでした（' + last.fail + '）。'; return; }
     var input = ex.view().texts[0], same = last.text === input;
     el.big.textContent = last.changed ? H.num(last.changed) + ' か所を変換' : same ? '変換する文字はありませんでした' : '空白・改行を整理しました';
     var sub = [];
@@ -3554,7 +3668,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     if (!last.example) window.yzUsed?.();
   }
 
-  H.attachFile(el.input, $('k-file'), function (name, enc) { update(); el.msg.textContent = name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; });
+  H.attachFile(el.input, $('k-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('k-sample'), [el.input], [window.Constants.SAMPLES.zenkaku]);
