@@ -118,8 +118,8 @@
     textarea.placeholder = example ? text : big ? '結果は ' + size(text.length) + 'です。大きいので表示を省いています。「コピー」か「ファイルに保存」で取り出してください。' : textarea._ph;
   }
 
-  /** ファイルを開いた時の 1 行 */
-  function opened(name, enc, empty) { return empty ? name + ' は空のファイルです。' : name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; }
+  /** ファイルを開いた時の 1 行。enc が null なら読めなかった */
+  function opened(name, enc, empty) { return enc === null ? name + ' を読めませんでした。' : empty ? name + ' は空のファイルです。' : name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; }
 
   /** 入力欄にファイルを開くボタンとドロップをつける。onText(ファイル名, 文字コード, 空のファイルか) */
   function attachFile(textarea, button, onText) {

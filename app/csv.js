@@ -94,7 +94,7 @@
     return h + '</tbody></table></div>';
   }
 
-  H.attachFile(el.input, $('c-file'), function (name, enc, empty) { encoding = empty ? '' : enc || ''; update(); if (empty) el.msg.textContent = H.opened(name, enc, empty); });
+  H.attachFile(el.input, $('c-file'), function (name, enc, empty) { if (enc !== null) { encoding = empty ? '' : enc; update(); } if (enc === null || empty) el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', function () { encoding = ''; leave(); later(); });
   form.addEventListener('change', function (e) {
     var t = e.target, map = { 'c-delim': 'delim', 'c-outdelim': 'outDelim', 'c-quote': 'quote', 'c-eol': 'eol' };

@@ -125,7 +125,7 @@ function tool(name) {
   const d = dom(), w = win(d);
   for (const f of ['constants.js', 'lib/kana.js', 'lib/diff.js', 'lib/json.js', 'lib/csv.js', 'lib/ops.js', 'app/common.js', 'app/' + name + '.js']) vm.runInContext(read(f), w, { filename: f });
   return { d, w, $: d.$, tick: () => tick(d), type: async (id, v) => { d.$(id).value = v; d.$(id).dispatchEvent({ type: 'input' }); await tick(d); },
-    open: async (btn, fname, bytes) => { const i = d.$(btn).made[0]; i.files = [{ name: fname, arrayBuffer: () => Promise.resolve(Uint8Array.from(Buffer.from(bytes)).buffer) }]; i.dispatchEvent({ type: 'change' }); await tick(d); } };
+    open: async (btn, fname, bytes) => { const i = d.$(btn).made[0]; i.files = [{ name: fname, arrayBuffer: () => (bytes === null ? Promise.reject(new Error('NotReadableError')) : Promise.resolve(Uint8Array.from(Buffer.from(bytes)).buffer)) }]; i.dispatchEvent({ type: 'change' }); await tick(d); } };
 }
 
 test('json: CRLF のファイルでも「入力欄のその位置へ」が誤りの字を選ぶ', async () => {
@@ -155,6 +155,16 @@ for (const [name, k, btn] of [['csv', 'c', 'c-file'], ['json', 'j', 'j-file'], [
     if (name === 'csv') assert.doesNotMatch(p.$('c-sub').textContent, /UTF-8/);
     await p.open(btn, 'f.txt', '[1]');
     assert.doesNotMatch(p.$(k + '-msg').textContent, /空/);
+  });
+}
+for (const [name, k, btn, inp] of [['csv', 'c', 'c-file', 'c-in'], ['json', 'j', 'j-file', 'j-in'], ['zenkaku', 'k', 'k-file', 'k-in'], ['diff', 'd', 'd-a-file', 'd-a'], ['diff', 'd', 'd-b-file', 'd-b']]) {
+  test(name + '（' + btn + '）: ファイルを読めなかった時は「開きました」と出さず、前の字と結果を残す', async () => {
+    const p = tool(name);
+    await p.open(btn, 'f.txt', '[1]');
+    const s = () => [p.$(inp).value, p.$(k + '-out').value, p.$(k + '-big').textContent, p.$(k + '-sub').textContent], before = s();
+    await p.open(btn, 'g.txt', null);
+    assert.equal(p.$(k + '-msg').textContent, 'g.txt を読めませんでした。');
+    assert.deepEqual(s(), before);
   });
 }
 

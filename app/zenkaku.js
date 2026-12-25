@@ -124,7 +124,7 @@
     if (!last.example) window.yzUsed?.();
   }
 
-  H.attachFile(el.input, $('k-file'), function (name, enc, empty) { update(); el.msg.textContent = H.opened(name, enc, empty); });
+  H.attachFile(el.input, $('k-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('k-sample'), [el.input], [window.Constants.SAMPLES.zenkaku]);

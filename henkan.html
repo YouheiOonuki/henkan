@@ -2978,8 +2978,8 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     textarea.placeholder = example ? text : big ? '結果は ' + size(text.length) + 'です。大きいので表示を省いています。「コピー」か「ファイルに保存」で取り出してください。' : textarea._ph;
   }
 
-  /** ファイルを開いた時の 1 行 */
-  function opened(name, enc, empty) { return empty ? name + ' は空のファイルです。' : name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; }
+  /** ファイルを開いた時の 1 行。enc が null なら読めなかった */
+  function opened(name, enc, empty) { return enc === null ? name + ' を読めませんでした。' : empty ? name + ' は空のファイルです。' : name + ' を開きました' + (enc ? '（' + enc + '）' : '') + '。'; }
 
   /** 入力欄にファイルを開くボタンとドロップをつける。onText(ファイル名, 文字コード, 空のファイルか) */
   function attachFile(textarea, button, onText) {
@@ -3239,8 +3239,8 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   }
 
   // --- 操作 ---
-  H.attachFile(el.a, $('d-a-file'), function (name, enc, empty) { update(); el.msg.textContent = H.opened(name, enc, empty); });
-  H.attachFile(el.b, $('d-b-file'), function (name, enc, empty) { update(); el.msg.textContent = H.opened(name, enc, empty); });
+  H.attachFile(el.a, $('d-a-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
+  H.attachFile(el.b, $('d-b-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
   el.a.addEventListener('input', leave); el.b.addEventListener('input', leave);
   el.a.addEventListener('input', later); el.b.addEventListener('input', later);
   H.sample($('d-sample'), [el.a, el.b], window.Constants.SAMPLES.diff);
@@ -3388,7 +3388,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     return h;
   }
 
-  H.attachFile(el.input, $('j-file'), function (name, enc, empty) { update(); el.msg.textContent = H.opened(name, enc, empty); });
+  H.attachFile(el.input, $('j-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('j-sample'), [el.input], [window.Constants.SAMPLES.jsonError]);
@@ -3518,7 +3518,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     return h + '</tbody></table></div>';
   }
 
-  H.attachFile(el.input, $('c-file'), function (name, enc, empty) { encoding = empty ? '' : enc || ''; update(); if (empty) el.msg.textContent = H.opened(name, enc, empty); });
+  H.attachFile(el.input, $('c-file'), function (name, enc, empty) { if (enc !== null) { encoding = empty ? '' : enc; update(); } if (enc === null || empty) el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', function () { encoding = ''; leave(); later(); });
   form.addEventListener('change', function (e) {
     var t = e.target, map = { 'c-delim': 'delim', 'c-outdelim': 'outDelim', 'c-quote': 'quote', 'c-eol': 'eol' };
@@ -3668,7 +3668,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     if (!last.example) window.yzUsed?.();
   }
 
-  H.attachFile(el.input, $('k-file'), function (name, enc, empty) { update(); el.msg.textContent = H.opened(name, enc, empty); });
+  H.attachFile(el.input, $('k-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('k-sample'), [el.input], [window.Constants.SAMPLES.zenkaku]);

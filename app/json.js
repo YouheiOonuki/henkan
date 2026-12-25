@@ -124,7 +124,7 @@
     return h;
   }
 
-  H.attachFile(el.input, $('j-file'), function (name, enc, empty) { update(); el.msg.textContent = H.opened(name, enc, empty); });
+  H.attachFile(el.input, $('j-file'), function (name, enc, empty) { if (enc !== null) update(); el.msg.textContent = H.opened(name, enc, empty); });
   el.input.addEventListener('input', leave);
   el.input.addEventListener('input', later);
   H.sample($('j-sample'), [el.input], [window.Constants.SAMPLES.jsonError]);
