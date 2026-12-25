@@ -80,7 +80,7 @@ ${css}
   <h1>テキスト変換</h1>
   <p class="subtitle">差分・JSON・CSV・全角半角。このファイルは通信しません。</p>
 </header>
-<nav class="tabs" role="tablist" aria-label="道具">
+<nav class="tabs" role="tablist" aria-label="ツール">
 ${TOOLS.map((t, i) => `  <button type="button" role="tab" id="tabbtn-${t.key}" data-tab="${t.key}" aria-controls="tab-${t.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${t.label}</button>`).join('\n')}
 </nav>
 <main class="app-main app-wide">
