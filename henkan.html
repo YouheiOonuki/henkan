@@ -283,7 +283,7 @@ pre.char { white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere
 .err-box pre { font: var(--fs-s)/1.5 var(--mono); white-space: pre; overflow-x: auto; margin-top: var(--sp-2); }
 .preview { overflow: auto; max-height: 60vh; border: 1px solid var(--border); border-radius: var(--radius); margin: var(--sp-2) 0; }
 .preview table { border-collapse: collapse; font-size: 1rem; }
-.preview th, .preview td { border: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; white-space: pre-wrap; max-width: 18rem; overflow-wrap: anywhere; }
+.preview th, .preview td { border: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; white-space: pre; }   /* 折らない。入らない分は .preview の中だけ横に動く */
 .preview thead th { background: var(--bg-2); position: sticky; top: 0; }
 .preview td.rn, .preview th.rn { color: var(--muted); background: var(--bg-2); text-align: right; }
 .pairs { columns: 2 12rem; font-size: var(--fs-s); list-style: none; padding: 0; }
@@ -2994,7 +2994,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
   var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), notes: $('d-notes'), msg: $('d-msg'), all: $('d-all') };
   var S = H.settings('diff', { unit: 'line', space: false, caseless: false, width: false, view: '', all: false });
   var run = H.runner(), last = null, shownRows = 0, ROWS = 2000;
-  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [$('d-copy')], update: update });
+  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [], update: update });
 
   // 上端の固定バー（ページの版だけ。面が画面の外にある間、違いの数とコピー）
   var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'd-copy', jump: 'd-result', text: 'fixbar-text', onClick: copy }) : null;
@@ -3007,11 +3007,12 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
       if (bar) $('fixbar-do').textContent = label;
     },
   };
-  // コピーできるのは、本人の字に違いがある時だけ
-  function canCopy() { return !!last && !last.example && !last.error && last.add + last.del > 0; }
+  // コピーできるのは、違いがある時だけ（例の間は、例の差分）
+  function canCopy() { return !!last && !last.error && last.add + last.del > 0; }
   function copy() {
     if (!canCopy()) return;
-    run.run('unified', [H.val(el.a), H.val(el.b), opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, copied); }, function () {});
+    var t = ex.view().texts;
+    run.run('unified', [t[0], t[1], opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, copied); }, function () {});
   }
 
   function opts() { var s = S.get(); return { space: s.space, caseless: s.caseless, width: s.width }; }
@@ -3052,7 +3053,7 @@ window.Constants = { SAMPLES: {"csv":"品名,数,単価\nりんご,3,120\n\"み�
     $('d-copy').disabled = !canCopy();
     $('d-swap').disabled = ex.view().example;
     el.big.setAttribute('data-len', el.big.textContent.length > 14 ? 'l' : el.big.textContent.length > 11 ? 'm' : 's');
-    if (bar) bar.set(canCopy() ? el.big.textContent : '');
+    if (bar) bar.set(canCopy() && !last.example ? el.big.textContent : '');
   }
   function draw() {
     el.out.innerHTML = ''; el.notes.innerHTML = ''; el.msg.textContent = '';

@@ -72,6 +72,35 @@ test('pdf: 本物の画面で、選ぶ → 1 行とボタンが替わる → 保
     assert.deepEqual(await page.locator('#p-docs .p-no').allTextContents(), ['1', '2', '4']);
     const [n2, f2] = await save();
     assert.equal(n2, 'a_split.zip'); assert.equal(f2.readUInt16LE(f2.length - 12), 2);   // ZIP の末尾の記録のファイル数
+    // 分けた PDF の名前は「元の名前_p1-3.pdf」。10 ページ以上でも 0 を足さない
+    await page.reload(); await page.check('input[value=split]');
+    await page.setInputFiles('#p-file', await pdf('見積書 12月.pdf', 12));
+    await page.fill('#p-range', '1-3'); await face('12ページを 1つに', '保存する');
+    const [n3, f3] = await save();
+    assert.equal(n3, '見積書 12月_p1-3.pdf'); assert.equal((await PDFLib.PDFDocument.load(f3)).getPageCount(), 3);
+    const names = () => page.locator('#p-docs .p-docname b').allTextContents();
+    await page.selectOption('#p-how', 'n'); await page.fill('#p-n', '5');
+    assert.deepEqual(await names(), ['見積書 12月_p1-5.pdf', '見積書 12月_p6-10.pdf', '見積書 12月_p11-12.pdf']);
+    await page.selectOption('#p-how', 'each'); assert.equal((await names())[0], '見積書 12月_p1.pdf');
+    await page.selectOption('#p-how', 'extract'); await page.fill('#p-range', '1-3, 5'); assert.deepEqual(await names(), ['見積書 12月_p1-3_5.pdf']);
     assert.deepEqual(errs, []);
   } finally { await b.close(); srv.close(); }
+});
+
+test('csv: 表は折らず、表の枠の中だけ横に動く。ページは横に動かない（ページと 1 ファイル版）', { skip: hasPw ? false : 'playwright が無い', timeout: 60000 }, async () => {
+  const { pathToFileURL } = require('node:url'), b = await require('playwright').chromium.launch();
+  try {
+    for (const f of ['csv/index.html', 'henkan.html']) for (const width of [320, 390, 1280]) {
+      const p = await b.newPage({ viewport: { width, height: 844 } });
+      await p.route(/^https?:/, (r) => r.abort());
+      await p.goto(pathToFileURL(path.join(__dirname, '..', f)).href + (f === 'henkan.html' ? '#csv' : ''));
+      const row = '東京都千代田区丸の内一丁目 1 番 1 号,'.repeat(6) + 'おわり';
+      await p.fill('#c-in', 'a,b,c,d,e,f,g\n' + row);
+      await p.waitForFunction(() => document.getElementById('c-big').textContent === '2行 × 7列');
+      const m = await p.evaluate(() => { const e = document.querySelector('.preview'), h = [...e.querySelectorAll('tr')].map((r) => r.getBoundingClientRect().height); e.scrollLeft = 200; return { over: e.scrollWidth > e.clientWidth, left: e.scrollLeft, h, page: document.documentElement.scrollWidth <= innerWidth }; });
+      assert.deepEqual([m.over, m.left, m.page], [true, 200, true], f + ' ' + width);
+      assert.ok(Math.abs(m.h[0] - m.h[1]) < 1, f + ' ' + width + ': 折れている ' + m.h);
+      await p.close();
+    }
+  } finally { await b.close(); }
 });

@@ -181,11 +181,9 @@
         if (r.groups && how === 'extract') r = { groups: [[].concat.apply([], r.groups)] };
       }
       if (r.error) return { error: r.error };
-      var width = String(act.length).length;
       return { list: r.groups.map(function (g) {
         var lab = P.label(g);
-        var tag = how === 'each' || how === 'n' ? 'p' + String(g[0] + 1).padStart(width, '0') + (g.length > 1 ? '-' + String(g[g.length - 1] + 1).padStart(width, '0') : '') : 'p' + lab.replace(/, /g, '_');
-        return { items: g.map(function (i) { return item(act[i]); }), nos: g, name: base + '_' + tag + '.pdf', label: lab, pages: g.length };
+        return { items: g.map(function (i) { return item(act[i]); }), nos: g, name: base + '_p' + lab.replace(/, /g, '_') + '.pdf', label: lab, pages: g.length };
       }) };
     }
     return { list: [{ items: act.map(item), name: base + (m === 'merge' ? '_merged' : '_edited') + '.pdf', pages: act.length }] };
