@@ -9,7 +9,7 @@
   var el = { a: $('d-a'), b: $('d-b'), big: $('d-big'), sub: $('d-sub'), out: $('d-out'), notes: $('d-notes'), msg: $('d-msg'), all: $('d-all') };
   var S = H.settings('diff', { unit: 'line', space: false, caseless: false, width: false, view: '', all: false });
   var run = H.runner(), last = null, shownRows = 0, ROWS = 2000;
-  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), buttons: [$('d-copy')], update: update });
+  var ex = H.example({ inputs: [el.a, el.b], texts: window.Constants.SAMPLES.diff, card: $('d-result'), update: update });
 
   // 上端の固定バー（ページの版だけ。面が画面の外にある間、違いの数とコピー）
   var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'd-copy', jump: 'd-result', text: 'fixbar-text', onClick: copy }) : null;
@@ -22,11 +22,12 @@
       if (bar) $('fixbar-do').textContent = label;
     },
   };
-  // コピーできるのは、本人の字に違いがある時だけ
-  function canCopy() { return !!last && !last.example && !last.error && last.add + last.del > 0; }
+  // コピーできるのは、違いがある時だけ（例の間は、例の差分）
+  function canCopy() { return !!last && !last.error && last.add + last.del > 0; }
   function copy() {
     if (!canCopy()) return;
-    run.run('unified', [H.val(el.a), H.val(el.b), opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, copied); }, function () {});
+    var t = ex.view().texts;
+    run.run('unified', [t[0], t[1], opts(), { nameA: 'A', nameB: 'B' }]).then(function (u) { H.copy(u, copied); }, function () {});
   }
 
   function opts() { var s = S.get(); return { space: s.space, caseless: s.caseless, width: s.width }; }
@@ -67,7 +68,7 @@
     $('d-copy').disabled = !canCopy();
     $('d-swap').disabled = ex.view().example;
     el.big.setAttribute('data-len', el.big.textContent.length > 14 ? 'l' : el.big.textContent.length > 11 ? 'm' : 's');
-    if (bar) bar.set(canCopy() ? el.big.textContent : '');
+    if (bar) bar.set(canCopy() && !last.example ? el.big.textContent : '');
   }
   function draw() {
     el.out.innerHTML = ''; el.notes.innerHTML = ''; el.msg.textContent = '';

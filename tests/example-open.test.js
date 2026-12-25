@@ -1,5 +1,5 @@
 // 開いた時点で例の結果が見える（diff・json・csv・zenkaku と 1 ファイル版。yorozu-plans Q-2247）。
-// app/*.js を小さな偽の画面で動かし、例が欄の値・保存・コピー・ファイルに入らないことを見る。
+// app/*.js を小さな偽の画面で動かし、例が欄の値・保存・ファイルに入らないことを見る。コピーは例のまま押せる（Q-2630）。
 // 本物の画面（Chromium）で 1 ファイル版まで見る分は、Playwright があるときだけ:
 //   NODE_PATH=<playwright を入れた node_modules> node --test tests/example-open.test.js
 const test = require('node:test');
@@ -68,14 +68,14 @@ function open(t, { restored = [], settings = null } = {}) {
 const isEx = (p) => p.card.classList.contains('is-example');
 
 for (const [t, c] of Object.entries(PAGES)) {
-  test(t + ': 開いた時点で例の結果。欄の値・保存・コピー・ファイルに例は無い。読み上げと使った数の合図も無し', async () => {
+  test(t + ': 開いた時点で例の結果。欄の値・保存・ファイルに例は無い。読み上げと使った数の合図も無し', async () => {
     const p = open(t);
     assert.equal(p.big(), c.big);
     assert.equal(isEx(p), true);
     assert.equal(p.live(), 'off');
     c.inputs.forEach((id, i) => { assert.equal(p.$(id).value, ''); assert.equal(p.$(id).placeholder, '例：\n' + c.ex[i]); });
     assert.equal(p.$(c.k + '-out').value, '');
-    for (const b of c.buttons) { assert.equal(p.$(b).disabled, true); p.click(b); }
+    c.buttons.forEach((b, i) => { assert.equal(p.$(b).disabled, i > 0); if (i > 0) p.click(b); });   // コピーだけ押せる
     if (t === 'diff') assert.equal(p.$('d-swap').disabled, true);
     await p.settle();
     assert.deepEqual([p.copied, p.blobs, p.used(), p.store], [[], [], 0, {}]);
@@ -153,6 +153,22 @@ test('json: 誤りの時は、面に行と列、見本の所に理由・直し�
   assert.equal(p.$('j-outbox').hidden, false);
   assert.deepEqual([p.$('j-copy').disabled, p.$('j-save').disabled], [false, false]);
 });
+
+for (const [t, c] of Object.entries(PAGES)) {
+  test(t + ': 例のまま主のボタンを押すと、例の結果がコピーされる。例の印は残り、欄・保存・ファイル・使った数の合図は無い', async () => {
+    const p = open(t);
+    p.click(c.buttons[0]); await p.settle();
+    assert.equal(p.copied.length, 1);
+    if (t === 'diff') {
+      assert.match(p.copied[0], /^--- A\n\+\+\+ B\n@@ /);
+      for (const [i, mark] of [[0, '-'], [1, '+']]) for (const l of c.ex[i].split('\n')) if (!c.ex[1 - i].split('\n').includes(l)) assert.ok(p.copied[0].split('\n').includes(mark + l), mark + l);
+    } else assert.equal(p.copied[0], p.$(c.k + '-out').placeholder);
+    assert.match(p.copied[0], EX_WORDS);
+    assert.equal(isEx(p), true);
+    c.inputs.forEach((id) => assert.equal(p.$(id).value, ''));
+    assert.deepEqual([p.blobs, p.used(), p.store], [[], 0, {}]);
+  });
+}
 
 test('diff: コピーは unified 形式。違いが無い時と、比べられない時は押せない。気づきは違いの上に', async () => {
   const p = open('diff');

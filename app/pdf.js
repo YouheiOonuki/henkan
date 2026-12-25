@@ -75,10 +75,11 @@
   function fileOf(fid) { for (var k = 0; k < files.length; k++) if (files[k].id === fid) return files[k]; return null; }
   function letterOf(fid) { var ok = okFiles(); for (var k = 0; k < ok.length; k++) if (ok[k].id === fid) return letter(k); return '?'; }
   function active() { return pages.filter(function (p) { return !p.del; }); }
-  function baseName() {
+  // fid: 元の名前を取るファイル。無ければ 1 つ目
+  function baseName(fid) {
     var custom = $('p-name').value.trim().replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]/g, '_');
     if (custom) return custom;
-    var f = okFiles()[0];
+    var f = fid == null ? okFiles()[0] : fileOf(fid);
     return f ? f.name.replace(/\.pdf$/i, '') : 'pdf';
   }
 
@@ -181,11 +182,11 @@
         if (r.groups && how === 'extract') r = { groups: [[].concat.apply([], r.groups)] };
       }
       if (r.error) return { error: r.error };
-      var width = String(act.length).length;
       return { list: r.groups.map(function (g) {
-        var lab = P.label(g);
-        var tag = how === 'each' || how === 'n' ? 'p' + String(g[0] + 1).padStart(width, '0') + (g.length > 1 ? '-' + String(g[g.length - 1] + 1).padStart(width, '0') : '') : 'p' + lab.replace(/, /g, '_');
-        return { items: g.map(function (i) { return item(act[i]); }), nos: g, name: base + '_' + tag + '.pdf', label: lab, pages: g.length };
+        var lab = P.label(g), fid = act[g[0]].fid;
+        // 1 つの元のファイルのページだけなら、そのファイルの名前。またがる時は 1 つ目のファイルの名前
+        var name = g.every(function (i) { return act[i].fid === fid; }) ? baseName(fid) : base;
+        return { items: g.map(function (i) { return item(act[i]); }), nos: g, name: name + '_p' + lab.replace(/, /g, '_') + '.pdf', label: lab, pages: g.length };
       }) };
     }
     return { list: [{ items: act.map(item), name: base + (m === 'merge' ? '_merged' : '_edited') + '.pdf', pages: act.length }] };

@@ -272,7 +272,7 @@ pre.char { white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere
 .err-box pre { font: var(--fs-s)/1.5 var(--mono); white-space: pre; overflow-x: auto; margin-top: var(--sp-2); }
 .preview { overflow: auto; max-height: 60vh; border: 1px solid var(--border); border-radius: var(--radius); margin: var(--sp-2) 0; }
 .preview table { border-collapse: collapse; font-size: 1rem; }
-.preview th, .preview td { border: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; white-space: pre-wrap; max-width: 18rem; overflow-wrap: anywhere; }
+.preview th, .preview td { border: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; white-space: pre; }   /* 折らない。入らない分は .preview の中だけ横に動く */
 .preview thead th { background: var(--bg-2); position: sticky; top: 0; }
 .preview td.rn, .preview th.rn { color: var(--muted); background: var(--bg-2); text-align: right; }
 .pairs { columns: 2 12rem; font-size: var(--fs-s); list-style: none; padding: 0; }

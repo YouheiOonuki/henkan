@@ -9,9 +9,11 @@
   var el = { input: $('j-in'), out: $('j-out'), big: $('j-big'), sub: $('j-sub'), err: $('j-err'), notes: $('j-notes'), msg: $('j-msg'), preview: $('j-preview') };
   var S = H.settings('json', { mode: 'pretty', indent: '2', sortKeys: false, bom: true, tab: false });
   // 出力は textarea ではなく結果の文字列から取る（textarea の value は CRLF を LF にしてしまう）
-  function rawOut() { return last && typeof last.text === 'string' && !last.example ? last.text : ''; }
+  function rawOut() { return last && typeof last.text === 'string' ? last.text : ''; }
+  // コピーは例のままでもできる。ファイルに保存と固定バーは、本人の字の時だけ
+  function ownOut() { return last && last.example ? '' : rawOut(); }
   var run = H.runner(), last = null;
-  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.json], card: $('j-result'), buttons: [$('j-copy'), $('j-save')], update: update });
+  var ex = H.example({ inputs: [el.input], texts: [window.Constants.SAMPLES.json], card: $('j-result'), update: update });
 
   // 上端の固定バー（ページの版だけ。面が画面の外にある間、結果の 1 行とコピー）
   var bar = window.YorozuScreen ? window.YorozuScreen.fixedBar({ bar: 'fixbar', watch: 'j-copy', jump: 'j-result', text: 'fixbar-text', onClick: copy }) : null;
@@ -77,9 +79,10 @@
     applySettings();
     ex.mark(!!(last && last.example));
     draw();
-    $('j-copy').disabled = $('j-save').disabled = !rawOut();
+    $('j-copy').disabled = !rawOut();
+    $('j-save').disabled = !ownOut();
     $('j-outbox').hidden = !!last && !last.ok;   // 誤りの間は、出力が無い
-    if (bar) bar.set(rawOut() ? el.big.textContent : '');
+    if (bar) bar.set(ownOut() ? el.big.textContent : '');
   }
   function draw() {
     el.err.innerHTML = ''; el.notes.innerHTML = ''; el.preview.innerHTML = ''; el.msg.textContent = '';
@@ -145,7 +148,7 @@
   });
   $('j-copy').addEventListener('click', copy);
   $('j-save').addEventListener('click', function () {
-    if (!rawOut()) return;
+    if (!ownOut()) return;
     var s = S.get(), csv = s.mode === 'csv';
     H.download(rawOut(), csv ? (s.tab ? 'data.tsv' : 'data.csv') : 'data.json', csv ? 'text/csv' : 'application/json', csv && s.bom);
     el.msg.textContent = csv && s.bom ? 'BOM 付きの UTF-8 で保存しました。' : 'UTF-8 で保存しました。';
